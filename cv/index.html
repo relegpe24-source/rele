@@ -142,7 +142,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #1fc26b;outline-offset:3p
     </div>
     <div class="bg-white text-bg rounded-2xl p-5 w-full max-w-[340px] mx-auto">
       <div class="flex gap-2 mb-4" role="group" aria-label="Tipo de QR">
-        <button class="chip flex-1 !text-bg !border-gray-300" data-qr="url" aria-pressed="true">Esta página</button>
+        <button class="chip flex-1 !text-bg !border-gray-300" data-qr="url" aria-pressed="true">Mi tarjeta</button>
         <button class="chip flex-1 !text-bg !border-gray-300" data-qr="vcard" aria-pressed="false">Mi contacto</button>
       </div>
       <div id="qr" class="grid place-items-center aspect-square"></div>
@@ -185,6 +185,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #1fc26b;outline-offset:3p
 /* ======= CONFIGURA AQUÍ TUS DATOS ======= */
 const CONFIG={
   url:'https://relegpe24-source.github.io/rele/cv/',   // URL final publicada (la del QR impreso)
+  tarjeta:'https://relegpe24-source.github.io/rele/',  // tarjeta de presentación (QR de la página)
   nombre:'Jorge Orlando García Salinas',
   email:'garciaorly8@gmail.com',
   tel:'+52 55 4722 0493', telTxt:'(55) 4722 0493',
@@ -416,18 +417,18 @@ $('#contactList').innerHTML=[
 const pageUrl=/^https?:/.test(location.href)&&!/claude|localhost|127\.0/.test(location.host)?location.href.split('#')[0]:CONFIG.url;
 const vcard=`BEGIN:VCARD\nVERSION:3.0\nFN:${CONFIG.nombre}\nTITLE:Ingeniero Mecatrónico\nORG:R.E.L.E. / WAR Company\nTEL;TYPE=CELL:${CONFIG.tel}\nEMAIL:${CONFIG.email}\nURL:${pageUrl}\nADR:;;;Guadalupe;Nuevo León;;México\nEND:VCARD`;
 function qr(kind){
-  const txt=kind==='vcard'?vcard:pageUrl;$('#qr').innerHTML='';
+  const txt=kind==='vcard'?vcard:CONFIG.tarjeta;$('#qr').innerHTML='';
   try{qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];const q=qrcode(0,'M');q.addData(txt);q.make();
     const n=q.getModuleCount(),m=4,px=Math.floor(520/(n+2*m)),c=document.createElement('canvas');c.width=c.height=px*(n+2*m);
     const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#0e1012';
     for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))g.fillRect((k+m)*px,(r+m)*px,px,px);
     c.style.width='100%';c.style.height='auto';c.style.imageRendering='pixelated';$('#qr').appendChild(c);$('#dl').href=c.toDataURL('image/png')
   }catch(e){$('#qr').textContent='No se pudo generar el QR.'}
-  $('#qrTxt').textContent=kind==='vcard'?'Escanéalo para guardar mi contacto':pageUrl;
+  $('#qrTxt').textContent=kind==='vcard'?'Escanéalo para guardar mi contacto':'Mi tarjeta de presentación';
   $$('[data-qr]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.qr===kind));
 }
 $$('[data-qr]').forEach(b=>b.addEventListener('click',()=>qr(b.dataset.qr)));
-$('#copy').addEventListener('click',()=>{navigator.clipboard.writeText(pageUrl).then(()=>{$('#copy').textContent='¡Copiado!';setTimeout(()=>$('#copy').textContent='Copiar enlace',1500)}).catch(()=>{$('#copy').textContent='Copia: '+pageUrl})});
+$('#copy').addEventListener('click',()=>{navigator.clipboard.writeText(CONFIG.tarjeta).then(()=>{$('#copy').textContent='¡Copiado!';setTimeout(()=>$('#copy').textContent='Copiar enlace',1500)}).catch(()=>{$('#copy').textContent='Copia: '+CONFIG.tarjeta})});
 qr('url');
 }
 </script>
