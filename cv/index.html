@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jorge García · Ingeniero Mecatrónico</title>
+<meta name="description" content="Jorge Orlando García Salinas — Ingeniero Mecatrónico. Sistemas a la medida, automatización, IoT y mantenimiento técnico. Fundador de R.E.L.E. y cofundador de WAR Company.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+/* VOICE: directo, técnico, ambicioso — un ingeniero que se presenta en persona.
+   IDEA: un tablero de control: el avatar es la "pantalla" que cambia de estado (outfit) según la etapa.
+   PICTURE: avatar fijo a la izquierda que se re-viste con un barrido de escáner al hacer scroll.
+   COLOUR/TYPE: grafito profundo, verde R.E.L.E. como acento, amarillo WAR puntual; Archivo + Inter.
+   LAYOUT: hero 2 columnas → trayectoria con avatar sticky → sistemas filtrables → stack → contacto + QR. */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:#0e1012;color:#eef1f3;font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.grid-bg{background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:32px 32px}
+.stage{position:relative;overflow:hidden}
+.layer{position:absolute;inset:0;transition:opacity .6s ease}
+.glow{position:absolute;left:10%;right:10%;bottom:4%;height:30%;background:radial-gradient(closest-side,#1fc26b33,transparent);filter:blur(10px);pointer-events:none}
+.cap{background:#0e1012cc;backdrop-filter:blur(6px);border-left:3px solid #1fc26b}
+.osc{border:1px solid #262b30;border-radius:22px;background:radial-gradient(ellipse at 50% 50%,#12201a 0%,#0e1012 70%)}
+.live{width:8px;height:8px;border-radius:9px;background:#1fc26b;box-shadow:0 0 10px #1fc26b;animation:pulse 1.2s infinite}
+.mk{--g:#1fc26b;font-size:12px;line-height:1.35;color:#eef1f3}
+.frame{background:#0b0d0f;border:1px solid #2a3036;border-radius:16px;overflow:hidden;box-shadow:0 30px 80px -30px #000,0 0 0 1px #ffffff08 inset}
+.bar{display:flex;align-items:center;gap:6px;padding:9px 12px;background:#15181b;border-bottom:1px solid #262b30}
+.bar i{width:10px;height:10px;border-radius:9px;background:#3a4047;display:block}.bar i:nth-child(1){background:#ff5f57}.bar i:nth-child(2){background:#febc2e}.bar i:nth-child(3){background:#28c840}
+.url{margin-left:10px;flex:1;background:#0e1012;border-radius:6px;padding:3px 10px;color:#9aa3ab;font:11px 'JetBrains Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phone{width:min(290px,100%);margin:auto;border-radius:38px;padding:10px;background:#1a1d21;border:1px solid #30363d;box-shadow:0 30px 80px -30px #000}
+.phone>.scr.short{min-height:330px}
+.phone>.scr{border-radius:30px;overflow:hidden;background:#0e1012;min-height:520px;position:relative}
+.kpi{background:#16191c;border:1px solid #262b30;border-radius:10px;padding:8px 10px}.kpi b{display:block;font:700 17px Archivo,sans-serif}
+.pill{display:inline-block;border-radius:99px;padding:2px 8px;font-size:10.5px;font-weight:600}
+.ok{background:#1fc26b22;color:#4ee08f}.warn{background:#ffb21a22;color:#ffc85a}.bad{background:#ff5a5a22;color:#ff8b8b}.info{background:#4aa3ff22;color:#8cc4ff}
+.mrow{display:grid;grid-template-columns:1.4fr 1fr .8fr;gap:8px;padding:7px 10px;border-top:1px solid #1f2428;align-items:center}
+.field{background:#0e1012;border:1px solid #2a3036;border-radius:8px;padding:7px 9px;color:#cfd6dc}
+.bub{max-width:82%;padding:7px 10px;border-radius:12px;margin:6px 0;font-size:12.5px}
+.in{background:#1f2c34;border-top-left-radius:3px}.out{background:#005c4b;margin-left:auto;border-top-right-radius:3px}
+.gauge{width:84px;height:84px;border-radius:99px;display:grid;place-items:center;margin:auto}
+.gauge>span{width:64px;height:64px;border-radius:99px;background:#0b0d0f;display:grid;place-items:center;font:700 15px Archivo,sans-serif}
+.scanline{position:absolute;left:8%;right:8%;height:2px;background:var(--g);box-shadow:0 0 12px var(--g);animation:sl 2.2s ease-in-out infinite}
+@keyframes sl{0%,100%{top:12%}50%{top:86%}}
+.rev{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}.rev.in-view{opacity:1;transform:none}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.flow span.st{border:1px solid #262b30;background:#16191c;border-radius:8px;padding:6px 9px;font-size:13px}.flow .ar{color:#1fc26b}
+.nfcg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:center}
+.posg{display:grid;grid-template-columns:120px minmax(0,1fr);min-height:340px}.possb{background:#111416;border-right:1px solid #262b30;padding:12px 10px;display:flex;flex-direction:column;gap:4px}
+@media(max-width:600px){.nfcg{grid-template-columns:1fr;gap:28px}.nfcg>div:first-child{max-width:300px;margin:auto;width:100%}.nfcg .phone{width:240px}.posg{grid-template-columns:1fr}.possb{display:none}}
+.pulse{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{opacity:.55}}
+.scan{position:absolute;left:0;right:0;height:22%;top:-25%;background:linear-gradient(180deg,transparent,#1fc26b55 70%,#1fc26b);mix-blend-mode:screen;pointer-events:none;opacity:0}
+.scan.go{animation:scan .75s ease-out}
+@keyframes scan{0%{top:-25%;opacity:1}100%{top:105%;opacity:.2}}
+.chap{min-height:62vh;display:flex;align-items:center}
+.chap .card{opacity:.35;transform:translateY(12px);transition:opacity .4s,transform .4s}
+.chap.on .card{opacity:1;transform:none}
+.dot{width:10px;height:10px;border-radius:99px;background:#262b30;transition:all .3s}
+.dot.on{background:#1fc26b;width:26px}
+.talk{animation:talk 1.4s ease-in-out infinite}
+@keyframes talk{50%{transform:scale(1.015)}}
+.chip{border:1px solid #262b30;border-radius:99px;padding:6px 14px;font-size:14px;min-height:40px}
+.chip[aria-pressed=true]{background:#1fc26b;color:#0e1012;border-color:#1fc26b;font-weight:600}
+button:focus-visible,a:focus-visible{outline:2px solid #1fc26b;outline-offset:3px}
+@media (max-width:899px){.chap{min-height:62vh}}
+@media (prefers-reduced-motion:reduce){.rev{opacity:1;transform:none}*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body class="font-b">
+
+<header class="sticky top-0 z-40 bg-bg/85 backdrop-blur border-b border-line">
+  <nav class="max-w-[1240px] mx-auto flex items-center justify-between gap-4 px-4 h-14">
+    <a href="#inicio" class="font-d font-extrabold text-lg whitespace-nowrap">Jorge García<span class="text-rele">.</span></a>
+    <div class="flex gap-4 sm:gap-6 text-sm text-mute overflow-x-auto">
+      <a href="#trayectoria" class="hover:text-ink">Trayectoria</a>
+      <a href="#sistemas" class="hover:text-ink">Sistemas</a>
+      <a href="#stack" class="hover:text-ink hidden sm:inline">Stack</a>
+      <a href="#contacto" class="hover:text-ink">Contacto</a>
+    </div>
+  </nav>
+</header>
+
+<!-- HERO -->
+<section id="inicio" class="grid-bg">
+  <div class="max-w-[1240px] mx-auto px-4 py-14 md:py-24">
+    <audio id="vid" src="assets/voz-presentacion.mp3" preload="auto"></audio>
+    <div>
+      <p class="font-m text-sm text-rele mb-3">Ingeniero Mecatrónico · Monterrey, N.L.</p>
+      <h1 class="font-d font-extrabold text-[clamp(38px,6vw,64px)] leading-[1.02] [text-wrap:balance]">Diseño sistemas que hacen funcionar un negocio, aunque nadie esté mirando.</h1>
+      <p class="text-mute text-lg mt-5 max-w-[60ch]">Soy <b class="text-ink">Jorge Orlando García Salinas</b>. Uno el piso de trabajo con el software: de un tablero eléctrico trifásico a una base de datos, de un PLC a un reporte, de un WhatsApp a una cita agendada sola.</p>
+      <div class="grid grid-cols-3 gap-3 mt-8 max-w-[520px]">
+        <div class="border border-line rounded-xl p-3"><div class="font-d text-3xl font-extrabold" id="nSys">8</div><div class="text-xs text-mute">sistemas y proyectos</div></div>
+        <div class="border border-line rounded-xl p-3"><div class="font-d text-3xl font-extrabold">5+</div><div class="text-xs text-mute">años en campo técnico</div></div>
+        <div class="border border-line rounded-xl p-3"><div class="font-d text-3xl font-extrabold">2</div><div class="text-xs text-mute">marcas fundadas</div></div>
+      </div>
+      <div class="flex flex-wrap gap-3 mt-8">
+        <a href="#trayectoria" class="min-h-[48px] px-6 rounded-xl bg-ink text-bg font-semibold flex items-center">Ver mi historia</a>
+        <a href="#sistemas" class="min-h-[48px] px-6 rounded-xl border border-line font-semibold flex items-center hover:border-rele">Ver sistemas</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRAYECTORIA -->
+<section id="trayectoria" class="border-t border-line">
+  <div class="max-w-[1240px] mx-auto px-4 pt-14">
+    <h2 class="font-d font-extrabold text-[clamp(30px,4vw,44px)] leading-tight">De la primaria a mi propia empresa</h2>
+    <p class="text-mute mt-2 max-w-[60ch]">Baja despacio: en cada etapa te cuento qué hice ahí.</p>
+  </div>
+  <div class="max-w-[860px] mx-auto px-4">
+    <ol id="chaps" class="pb-[20vh]"></ol>
+  </div>
+</section>
+
+<!-- SISTEMAS -->
+<section id="sistemas" class="border-t border-line grid-bg">
+  <div class="max-w-[1240px] mx-auto px-4 py-14">
+    <h2 class="font-d font-extrabold text-[clamp(30px,4vw,44px)] leading-tight">Sistemas que he construido</h2>
+    <p class="text-mute mt-2 max-w-[62ch]">Bases de datos, bitácoras de auditoría, módulos QR, formas de pago, automatizaciones e IoT. Así se ve cada sistema funcionando y cómo está armado por dentro.</p>
+    <div class="flex flex-wrap gap-2 mt-6" id="filters" role="group" aria-label="Filtrar sistemas"></div>
+    <div class="mt-10 space-y-20 md:space-y-28" id="cards"></div>
+    <p class="text-xs text-mute mt-14">Las pantallas son vistas ilustrativas con datos de ejemplo. La cartonera y la fundación aparecen con nombres de demostración para proteger a los clientes.</p>
+  </div>
+</section>
+
+<!-- STACK -->
+<section id="stack" class="border-t border-line">
+  <div class="max-w-[1240px] mx-auto px-4 py-14">
+    <h2 class="font-d font-extrabold text-[clamp(30px,4vw,44px)] leading-tight">Stack técnico</h2>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8" id="stackGrid"></div>
+  </div>
+</section>
+
+<!-- CONTACTO -->
+<section id="contacto" class="border-t border-line bg-panel">
+  <div class="max-w-[1240px] mx-auto px-4 py-14 grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-10 items-center">
+    <div>
+      <h2 class="font-d font-extrabold text-[clamp(30px,4vw,44px)] leading-tight">¿Tienes un proceso que se hace a mano?</h2>
+      <p class="text-mute mt-3 max-w-[55ch]">Platiquemos. Si se repite, se puede automatizar; si se pierde, se puede medir.</p>
+      <ul class="mt-6 space-y-3 text-[17px]" id="contactList"></ul>
+    </div>
+    <div class="bg-white text-bg rounded-2xl p-5 w-full max-w-[340px] mx-auto">
+      <div class="flex gap-2 mb-4" role="group" aria-label="Tipo de QR">
+        <button class="chip flex-1 !text-bg !border-gray-300" data-qr="url" aria-pressed="true">Esta página</button>
+        <button class="chip flex-1 !text-bg !border-gray-300" data-qr="vcard" aria-pressed="false">Mi contacto</button>
+      </div>
+      <div id="qr" class="grid place-items-center aspect-square"></div>
+      <p id="qrTxt" class="text-xs text-gray-500 mt-3 break-all text-center"></p>
+      <div class="grid grid-cols-2 gap-2 mt-3">
+        <button id="copy" class="min-h-[44px] rounded-lg border border-gray-300 text-sm font-semibold">Copiar enlace</button>
+        <a id="dl" download="qr-jorge-garcia.png" class="min-h-[44px] rounded-lg bg-bg text-white text-sm font-semibold grid place-items-center">Descargar QR</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<button id="sound" aria-pressed="false" class="fixed z-50 right-4 bottom-4 chip bg-panel/90 backdrop-blur shadow-lg inline-flex items-center gap-2"><span id="soundLbl">🔊 Escuchar mi voz</span></button>
+
+<footer class="border-t border-line text-sm text-mute">
+  <div class="max-w-[1240px] mx-auto px-4 py-6 flex flex-wrap justify-between gap-3">
+    <span>© 2026 Jorge Orlando García Salinas</span>
+    <span>R.E.L.E. · WAR Company</span>
+  </div>
+</footer>
+
+<!-- MODAL -->
+<div id="modal" class="fixed inset-0 z-50 hidden bg-black/70 p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="max-w-[720px] mx-auto my-8 bg-panel border border-line rounded-2xl p-6">
+    <div class="flex justify-between gap-4 items-start">
+      <h3 id="mTitle" class="font-d font-extrabold text-2xl"></h3>
+      <button id="mClose" class="min-w-[44px] min-h-[44px] rounded-lg border border-line text-xl" aria-label="Cerrar">×</button>
+    </div>
+    <div class="flex gap-2 mt-4" role="tablist">
+      <button class="chip" data-tab="arq" aria-pressed="true">Arquitectura técnica</button>
+      <button class="chip" data-tab="mod" aria-pressed="false">Módulos</button>
+    </div>
+    <div id="mBody" class="mt-5"></div>
+  </div>
+</div>
+
+<script src="assets/qrcode.js"></script>
+<script>
+{
+/* ======= CONFIGURA AQUÍ TUS DATOS ======= */
+const CONFIG={
+  url:'https://relegpe24-source.github.io/rele/cv/',   // URL final publicada (la del QR impreso)
+  nombre:'Jorge Orlando García Salinas',
+  email:'garciaorly8@gmail.com',
+  tel:'+52 55 4722 0493', telTxt:'(55) 4722 0493',
+  whatsapp:'528124425417', whatsappTxt:'81 2442 5417 (R.E.L.E.)',
+  linkedin:'https://www.linkedin.com/in/jorge-gar-32a8862a7/',
+  ciudad:'Guadalupe, N.L.',
+  intro:'',
+  guion:{
+   presentacion:'Hola, soy Jorge García, ingeniero mecatrónico. Uno dos mundos que casi nunca se hablan: el piso de trabajo y el software. Desde un tablero eléctrico hasta una base de datos; desde una máquina hasta un reporte que se llena solo. Baja conmigo y te cuento cómo llegué aquí: de la primaria, a cinco años como técnico en campo, hasta fundar mi propia empresa.',
+   rele:'Esta es mi empresa: R.E.L.E. Reparo y doy mantenimiento a equipos, pero lo que más me apasiona es construir sistemas que trabajan solos. Una secretaria virtual que contesta WhatsApp, agenda citas y le recuerda al cliente su siguiente mantenimiento. Puntos de venta, control de inventario y merma, órdenes de trabajo que se generan solas. Mi meta es simple: que tu negocio funcione, aunque tú no estés.',
+   war:'Y esto es WAR Company. Somos tres socios con tres especialidades: Acoterm en refrigeración y aire acondicionado, R.E.L.E. en sistemas e IoT, y Webside en páginas web y chatbots. Juntos hacemos proyectos que una sola empresa no podría. Si tienes un proceso que se hace a mano, platiquemos: si se repite, se puede automatizar.'}
+};
+
+/* ======= ETAPAS (cada una cambia el outfit) =======
+   Para usar tus fotos/avatares IA reales: sube assets/avatar-<id>.jpg (ej. assets/avatar-primaria.jpg).
+   Si existe, reemplaza automáticamente a la ilustración. */
+const CH=[
+ {id:'primaria',fecha:'Niñez',org:'Primaria General Lázaro Cárdenas',rol:'Donde empezó todo',
+  dice:'Aquí empecé. Desde niño quería saber cómo funcionaban las cosas por dentro.',
+  pts:['Primeras bases de matemáticas, lectura y lógica.'],
+  av:{age:'kid',type:'tshirt',top:'#3b82c4',acc:['backpack'],bg:'#1d2a36'}},
+ {id:'secundaria',fecha:'Adolescencia',org:'Secundaria',rol:'Primer contacto con la técnica',
+  dice:'En la secundaria descubrí que lo mío era armar, desarmar y resolver.',
+  pts:['Formación básica en ciencias y tecnología.'],
+  av:{age:'teen',type:'uniform',top:'#f1f1f1',bg:'#22252f'}},
+ {id:'prepa',fecha:'2017 – 2019',org:'Universidad José Vasconcelos',rol:'Preparatoria',
+  dice:'En la prepa ya trabajaba y estudiaba al mismo tiempo.',
+  pts:['Bachillerato concluido mientras trabajaba como técnico.'],
+  av:{age:'teen',type:'hoodie',top:'#4b5563',bg:'#232a2e'}},
+ {id:'tecnico',fecha:'2017 – 2022',org:'Servicio técnico de lavadoras y secadoras',rol:'Técnico y encargado de ruta · negocio familiar con mi abuelo',
+  dice:'Con mi abuelo aprendí el oficio: diagnosticar la falla, cambiar la pieza y cumplir la ruta.',
+  pts:['Encargado de la ruta de servicio: organización de visitas, traslado de equipos y herramienta.','Diagnóstico de fallas eléctricas y mecánicas en lavadoras y secadoras.','Cambio de piezas y reparación en sitio, mantenimiento preventivo y correctivo.']},
+ {id:'facultad',fecha:'2020 – actual',org:'Tecnológico de Nuevo León',rol:'Ingeniería Mecatrónica',
+  dice:'En la facultad uní todo: control, electrónica, neumática y programación.',
+  pts:['PLC y lógica de control (Logix Pro), neumática (FluidSIM), simulación electrónica (Proteus).','Programación en Java y electrónica en protoboard.','Integración de sensores, actuadores y software.'],
+  av:{age:'adult',type:'lab',top:'#eef0f2',acc:['helmet'],bg:'#2a2716'}},
+ {id:'tp',fecha:'Jun – Sep 2023',org:'Teleperformance',rol:'Soporte y resolución de incidencias',
+  dice:'Aprendí a resolver problemas bajo presión y con métricas de calidad.',
+  pts:['Atención de incidencias de principio a fin con enfoque en calidad y satisfacción.','Trabajo bajo indicadores de desempeño y protocolos de servicio.'],
+  av:{age:'adult',type:'polo',top:'#5a3d8a',logo:'',acc:['headset'],bg:'#221c30'}},
+ {id:'sima',fecha:'Industria',org:'SIMA',rol:'Mantenimiento industrial y electrónica',
+  dice:'En SIMA pasé a la industria: motores, soldadura y reparación de tarjetas electrónicas.',
+  pts:['Mantenimiento a motores industriales y motores de bombas de agua.','Soldadura con electrodo.','Encargado del área de electrónica: reparación y cambio de componentes en tarjetas y pantallas.','Diagnóstico de fallas a nivel componente.']},
+ {id:'designa',fecha:'1 año',org:'Designa',rol:'Mantenimiento de equipos de estacionamiento',
+  dice:'En Designa aprendí a diagnosticar equipos a distancia, sin tener que ir al sitio.',
+  pts:['Bitácoras de servicio, inspecciones y mantenimiento a equipos de estacionamiento.','Diagnóstico remoto por CMD y direcciones IP, por ejemplo de cámaras lectoras de placas.','Detección de fallas y reparación de equipos en sitio.']},
+ {id:'practicas',fecha:'Abr – Nov 2024',org:'Prácticas profesionales',rol:'Administración y mantenimiento',
+  dice:'En mis prácticas vi la empresa completa: operación, mantenimiento y clientes.',
+  pts:['Mantenimiento general de instalaciones y equipos.','Detección de oportunidades de mejora y crecimiento para la empresa.','Seguimiento y expansión de la relación con clientes existentes.'],
+  av:{age:'adult',type:'work',top:'#3d556b',acc:['badge'],bg:'#1a242e'}},
+ {id:'rele',fecha:'Hoy',org:'R.E.L.E.',rol:'Fundador · Sistemas, automatización y servicio técnico',
+  dice:'Esta es mi empresa: R.E.L.E. Reparo y doy mantenimiento a equipos, pero lo que más me apasiona es construir sistemas que trabajan solos.',voz:'assets/voz-rele.mp3',
+  pts:['Secretaria virtual en WhatsApp con IA: contesta, agenda, guarda historial y recuerda mantenimientos.','CRM propio y buscador de prospectos con Google Places API.','Sistemas a la medida: punto de venta, inventario, merma, órdenes de trabajo.','Mantenimiento preventivo y correctivo de cómputo para oficinas.'],
+  av:{age:'adult',type:'polo',top:'#17a35a',logo:'R.E.L.E.',bg:'#0f2a1d'}},
+ {id:'war',fecha:'Desde 2026',org:'WAR Company',rol:'Cofundador · Proyectos integrales',
+  dice:'Y esto es WAR Company: tres socios, tres especialidades. Juntos hacemos proyectos que una sola empresa no podría.',voz:'assets/voz-war.mp3',
+  pts:['Alianza de 3 marcas: Acoterm (refrigeración y A/C), R.E.L.E. (sistemas e IoT) y Webside (web y chatbots).','Monitoreo IoT de equipos HVAC y telemetría.','Producto propio: tarjetas NFC de reseñas de Google.'],
+  av:{age:'adult',type:'suit',top:'#1c1f24',acc:['war'],bg:'#2b2210'}}
+];
+
+/* ======= SISTEMAS ======= */
+const SYS=[
+ {t:'SIDI · Digitalización de planta',c:'Cartonera García (demo)',tags:['software','automatizacion','iot'],st:'Demo funcional',
+  d:'Acceso por QR con roles; el personal de piso solo escanea y confirma. Control de inventario y merma.',
+  arq:['Celular del operador → escanea QR','App web con login y roles (maestro, almacén, operador, compras, embarques)','Base de datos Postgres con bitácora de movimientos','Puente ESP32 / Raspberry Pi ← PLC + encoder (metros lineales reales)'],
+  mod:['Módulos QR por área','Aprobación de diferencias por gerente','Inventario y merma','Mantenimiento programado (en construcción)']},
+ {t:'Punto de venta y membresías',c:'Fundación Salinas (demo)',tags:['software','pagos'],st:'Demo funcional',
+  d:'Tickets con abonos ilimitados, 7 formas de pago, cortes automáticos y reportes por periodo.',
+  arq:['Front web (Vercel)','Supabase: Auth con roles + Postgres','Bitácora de auditoría: quién, cuándo, valor anterior y motivo','Correos de cobranza automáticos (Resend)'],
+  mod:['Venta con carrito y abonos','Efectivo, transferencia, depósito, débito, crédito, bono, Clip','Corte diario que se recalcula solo','Reportes día/semana/mes/año y productos más vendidos','Miembros: importar/exportar Excel']},
+ {t:'Órdenes de trabajo industriales',c:'Cliente del giro de etiquetas',tags:['software','automatizacion'],st:'Instalado en cliente',
+  d:'El usuario captura cliente, producto y cantidad; la orden de compra y la de trabajo se generan solas.',
+  arq:['App instalada en la PC del cliente (servidor local)','Catálogo de clientes, productos y costos estándar','Sincronización a Google Drive organizada por día','Facturación CFDI (timbrado) en desarrollo'],
+  mod:['OC → una OT por producto','Alta de cliente una sola vez','Importar/exportar Excel','Órdenes de facturación auto-llenadas']},
+ {t:'Secretaria virtual con IA',c:'Operando en R.E.L.E.',tags:['automatizacion','ia'],st:'En producción',
+  d:'Contesta WhatsApp, agenda citas, guarda contactos e historial y manda recordatorios de mantenimiento.',
+  arq:['WhatsApp Business ↔ Evolution API (Docker)','Orquestación en n8n','Memoria del cliente en Postgres','Modelo de lenguaje para respuestas naturales'],
+  mod:['Agenda de citas','Historial por cliente','Recordatorios post-servicio','Tono formal y cálido']},
+ {t:'CRM y buscador de prospectos',c:'R.E.L.E.',tags:['automatizacion','software'],st:'En producción',
+  d:'Encuentra negocios sin sitio web o con áreas de oportunidad y los organiza para darles seguimiento.',
+  arq:['Google Places API → filtros por zona y giro','NocoDB sobre la misma base Postgres','Seguimiento conectado a la secretaria'],
+  mod:['Búsqueda por zona','Calificación de oportunidad','Pipeline de seguimiento']},
+ {t:'Monitoreo IoT para HVAC',c:'Unidad Daikin VRV',tags:['iot','hardware'],st:'Diseño',
+  d:'Tablero trifásico de 80 A con protección y un ESP32 por gabinete para diagnóstico y control remoto.',
+  arq:['Tablero: contactor 80 A, monitor de fase, temporizador anti-ciclo corto','ESP32 por equipo con sensores de corriente, vibración, temperatura y flotador','MQTT → Node-RED en Raspberry Pi','Control remoto por IP: apagar / ajustar temperatura'],
+  mod:['Alerta de compresor dañándose','Detección de aire caliente al encender','Drenaje de condensado tapado']},
+ {t:'Tarjetas NFC de reseñas',c:'WAR Company',tags:['negocio','web'],st:'En venta',
+  d:'Tarjetas que abren el perfil de Google del negocio para calificar con un toque.',
+  arq:['Tarjeta NFC programada → enlace a reseñas','Tienda Shopify','Venta en Marketplace, Facebook e Instagram'],
+  mod:['Normal, personalizada y especial','Envío a todo México','Facturación']},
+ {t:'Sitios y páginas QR',c:'R.E.L.E. · WAR',tags:['web'],st:'Publicado',
+  d:'Sitio de R.E.L.E., páginas de enlaces con QR para tarjetas y lonas, cuestionario para detectar qué sistema necesita un negocio.',
+  arq:['HTML/CSS/JS estático','GitHub Pages (sin costo de hosting)','QR impresos apuntando a la página'],
+  mod:['Página de enlaces','Cuestionario guiado','Cotización express']}
+];
+const FIL=[['todos','Todos'],['software','Software'],['automatizacion','Automatización'],['iot','IoT / Hardware'],['pagos','Pagos'],['ia','IA'],['web','Web']];
+const STACK=[
+ ['Control y mecatrónica',['PLC · Logix Pro','Neumática · FluidSIM','Proteus','Tableros trifásicos','Motores industriales','Soldadura con electrodo','Reparación de tarjetas y pantallas','Sensores y actuadores']],
+ ['IoT y redes',['ESP32','Raspberry Pi','MQTT','Node-RED','Telemetría','Diagnóstico remoto por IP y CMD','Cámaras lectoras de placas']],
+ ['Software y datos',['Java','HTML · CSS · JavaScript','Postgres · Supabase','Bitácoras de auditoría','Importar/exportar Excel','Vercel · GitHub Pages','Docker']],
+ ['Automatización e IA',['n8n','Evolution API (WhatsApp)','LLMs locales','Google Places API','Claude Code','Shopify']]
+];
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ======= TRAYECTORIA ======= */
+CH.forEach(c=>{const i=new Image();i.onload=()=>{real[c.id]=i.src;if(cur===c.id){cur=null;show(CH.indexOf(c))}};i.src=`assets/avatar-${c.id}.jpg`});
+$('#chaps').innerHTML=CH.map((c,i)=>`<li class="chap" data-i="${i}"><div class="card w-full border border-line rounded-2xl p-6 bg-panel">
+  <p class="font-m text-xs text-rele">${esc(c.fecha)}</p>
+  <h3 class="font-d font-extrabold text-2xl md:text-3xl mt-1 leading-tight">${esc(c.org)}</h3>
+  <p class="text-mute mt-1">${esc(c.rol)}</p>
+  <p class="mt-4 border-l-2 border-rele pl-3">“${esc(c.dice)}”</p>
+  <ul class="mt-4 space-y-2">${c.pts.map(p=>`<li class="flex gap-3"><span class="text-rele mt-[2px]">▸</span><span>${esc(p)}</span></li>`).join('')}</ul></div></li>`).join('');
+let cur=null,soundOn=false;const vid=$('#vid');
+/* ======= VOZ: se escucha mientras bajas ======= */
+const AUD={};CH.forEach(c=>{if(c.voz){const a=new Audio(c.voz);a.preload='auto';AUD[c.id]=a;}});
+const todas=()=>[vid,...Object.values(AUD)];
+function callar(){todas().forEach(a=>a.pause())}
+function reproducir(a){if(!soundOn||!a)return;todas().forEach(x=>{if(x!==a)x.pause()});a.currentTime=0;a.play().catch(()=>{})}
+function show(i){
+  const c=CH[i]; if(cur===c.id)return; cur=c.id;
+  $$('.chap').forEach((d,k)=>d.classList.toggle('on',k===i));
+  if(AUD[c.id])reproducir(AUD[c.id]);
+}
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)show(+e.target.dataset.i)}),{rootMargin:'-45% 0px -45% 0px'});
+$$('.chap').forEach(el=>io.observe(el));
+// los navegadores no dejan sonar una página sin un toque: con el primer toque (o el botón) empieza tu voz
+let yaPresento=false;
+function activar(){if(soundOn)return;soundOn=true;$('#sound').setAttribute('aria-pressed','true');$('#soundLbl').textContent='🔇 Silenciar';
+  const r=$('#inicio').getBoundingClientRect();
+  if(r.bottom>innerHeight*.3&&!yaPresento){yaPresento=true;reproducir(vid)}else if(AUD[cur])reproducir(AUD[cur]);}
+['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('#sound'))return;activar()},{passive:true}));
+$('#sound').addEventListener('click',()=>{if(!soundOn){activar();return}soundOn=false;callar();$('#sound').setAttribute('aria-pressed','false');$('#soundLbl').textContent='🔊 Escuchar mi voz'});
+new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)vid.pause()}),{threshold:.1}).observe($('#inicio'));
+
+/* ======= PANTALLAS DE CADA SISTEMA (datos de ejemplo) ======= */
+const web=(url,body)=>`<div class="frame mk"><div class="bar"><i></i><i></i><i></i><div class="url">${url}</div></div>${body}</div>`;
+const tel=body=>`<div class="phone mk"><div class="scr">${body}</div></div>`;
+const MOCK=[
+/* SIDI */ ()=>tel(`<div style="padding:16px 16px 8px;display:flex;justify-content:space-between;align-items:center"><b style="font:700 15px Archivo,sans-serif">SIDI · Almacén</b><span class="pill ok">En línea</span></div>
+  <div style="margin:6px 16px;position:relative;aspect-ratio:1;border-radius:18px;background:repeating-linear-gradient(45deg,#14181b 0 8px,#101316 8px 16px);border:1px solid #2a3036">
+   <div style="position:absolute;inset:16%;border:3px solid #1fc26b;border-radius:14px;clip-path:polygon(0 0,30% 0,30% 6%,6% 6%,6% 30%,0 30%,0 70%,6% 70%,6% 94%,30% 94%,30% 100%,70% 100%,70% 94%,94% 94%,94% 70%,100% 70%,100% 30%,94% 30%,94% 6%,70% 6%,70% 0,100% 0,100% 100%,0 100%)"></div>
+   <div class="scanline"></div><p style="position:absolute;bottom:8px;width:100%;text-align:center;color:#9aa3ab;font-size:11px">Apunta al QR de la bobina</p></div>
+  <div style="margin:12px 16px;background:#16191c;border:1px solid #262b30;border-radius:14px;padding:12px">
+   <p style="color:#9aa3ab;font-size:11px">Bobina escaneada</p><b style="font:700 16px Archivo,sans-serif">KR-125 · Kraft 125 g</b>
+   <div style="display:flex;justify-content:space-between;margin-top:8px"><span>Sistema: <b>1,200 m</b></span><span>Leído: <b>1,184 m</b></span></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><span style="background:#1fc26b;color:#0e1012;border-radius:9px;padding:8px;text-align:center;font-weight:700">Confirmar</span><span style="border:1px solid #ffb21a;color:#ffc85a;border-radius:9px;padding:8px;text-align:center;font-weight:700">Diferencia</span></div></div>
+  <div style="margin:0 16px 16px;display:flex;justify-content:space-between;color:#9aa3ab"><span>Merma del turno</span><b style="color:#ffc85a">3.4 %</b></div>`),
+/* POS */ ()=>web('pos.fundacionsalinas.app/inicio',`<div class="posg">
+  <div class="possb">${['Inicio','Punto de venta','Buscar ventas','Miembros','Almacén','Reportes'].map((x,k)=>`<span style="padding:6px 8px;border-radius:7px;${k?'color:#9aa3ab':'background:#1fc26b22;color:#4ee08f;font-weight:600'}">${x}</span>`).join('')}</div>
+  <div style="padding:14px"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div class="kpi"><span style="color:#9aa3ab">Corte del día</span><b>$18,450</b></div><div class="kpi"><span style="color:#9aa3ab">Tickets</span><b>37</b></div><div class="kpi"><span style="color:#9aa3ab">Abonos</span><b>9</b></div></div>
+   <div style="display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:center;margin-top:14px"><div style="width:110px;height:110px;border-radius:99px;background:conic-gradient(#1fc26b 0 42%,#4aa3ff 0 70%,#ffb21a 0 88%,#ff6a1a 0)"></div>
+    <div style="display:grid;gap:5px">${[['#1fc26b','Efectivo','42%'],['#4aa3ff','Transferencia','28%'],['#ffb21a','Tarjeta','18%'],['#ff6a1a','Clip','12%']].map(([c,n,v])=>`<div style="display:flex;justify-content:space-between"><span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${c};margin-right:6px"></i>${n}</span><b>${v}</b></div>`).join('')}</div></div>
+   <div style="margin-top:14px;border:1px solid #262b30;border-radius:10px;overflow:hidden">${[['#1042 · Taller de verano','$1,200','ok','Pagado'],['#1041 · Membresía familiar','$3,480','warn','Abono 2/3'],['#1040 · Consulta','$450','ok','Pagado']].map(([a,b,c,d])=>`<div class="mrow"><span>${a}</span><b style="text-align:right">${b}</b><span class="pill ${c}" style="justify-self:end">${d}</span></div>`).join('')}</div></div></div>`),
+/* OT */ ()=>web('ot.etiquetas.local/nueva',`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:14px;min-height:320px">
+  <div style="display:grid;gap:8px;align-content:start"><b style="font:700 15px Archivo,sans-serif">Nueva orden</b>${[['Cliente','0047 · Industrias del Norte'],['Producto','ET-4x6 Térmica directa'],['Cantidad','25,000 pzas'],['Entrega','12 dic 2026']].map(([l,v])=>`<label style="color:#9aa3ab">${l}<div class="field" style="margin-top:3px">${v}</div></label>`).join('')}
+   <span style="background:#1fc26b;color:#0e1012;border-radius:9px;padding:9px;text-align:center;font-weight:700;margin-top:4px">Generar</span></div>
+  <div style="display:grid;gap:8px;align-content:start"><b style="font:700 15px Archivo,sans-serif">Se generó solo</b>
+   ${[['OC-0458','Orden de compra','ok','Lista'],['OT-0458-1','Orden de trabajo · ET-4x6','ok','Lista'],['FAC-0458','Factura (CFDI)','info','En desarrollo'],['Drive','Carpeta 12-dic sincronizada','ok','✓']].map(([a,b,c,d])=>`<div style="background:#16191c;border:1px solid #262b30;border-radius:10px;padding:9px 10px;display:flex;justify-content:space-between;gap:8px;align-items:center"><span><b class="font-m" style="font-size:11px">${a}</b><br><span style="color:#9aa3ab">${b}</span></span><span class="pill ${c}">${d}</span></div>`).join('')}</div></div>`),
+/* Secretaria */ ()=>tel(`<div style="background:#1f2c34;padding:14px 14px 10px;display:flex;gap:10px;align-items:center"><span style="width:34px;height:34px;border-radius:99px;background:#1fc26b;display:grid;place-items:center;color:#0e1012;font-weight:800">R</span><span><b>R.E.L.E.</b><br><span style="color:#9aa3ab;font-size:11px">en línea</span></span></div>
+  <div style="padding:10px 12px;background:#0b141a;min-height:470px">
+   <div class="bub in">Hola, ¿cuánto cuesta el mantenimiento de 3 computadoras?</div>
+   <div class="bub out">¡Hola! El mantenimiento preventivo es de $300 por equipo. ¿Te gustaría agendar? Tengo jueves 10:00 o viernes 16:00.</div>
+   <div class="bub in">El jueves a las 10 está bien</div>
+   <div class="bub out">Listo ✅ Quedó agendado el jueves a las 10:00. Te mando un recordatorio un día antes.</div>
+   <div style="text-align:center;margin:12px 0"><span class="pill info">3 meses después</span></div>
+   <div class="bub out">Hola de nuevo 👋 Ya toca el siguiente mantenimiento de tus 3 equipos. ¿Te aparto un horario?</div></div>`),
+/* CRM */ ()=>web('crm.rele.local/prospectos',`<div style="padding:14px"><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="field">Zona: Guadalupe</span><span class="field">Giro: Oficinas</span><span class="field">Sin sitio web ✓</span></div>
+  <div style="margin-top:12px;border:1px solid #262b30;border-radius:10px;overflow:hidden"><div class="mrow" style="border:0;color:#9aa3ab;font-size:11px"><span>Negocio</span><span>Zona</span><span style="text-align:right">Estado</span></div>
+  ${[['Despacho contable','Guadalupe','info','Nuevo'],['Consultorio dental','Apodaca','warn','Contactado'],['Agencia de viajes','San Nicolás','ok','Cita'],['Notaría','Monterrey','info','Nuevo'],['Veterinaria','Escobedo','warn','Contactado']].map(([a,b,c,d])=>`<div class="mrow"><span>${a}</span><span style="color:#9aa3ab">${b}</span><span class="pill ${c}" style="justify-self:end">${d}</span></div>`).join('')}</div>
+  <p style="color:#9aa3ab;margin-top:10px">Fuente: Google Places API · 128 negocios encontrados</p></div>`),
+/* IoT */ ()=>web('hvac.monitor/vrv-01',`<div style="padding:14px;min-height:320px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font:700 15px Archivo,sans-serif">Daikin VRV · Gabinete 01</b><span class="pill ok">MQTT conectado</span></div>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px">${[['Corriente','38 A',62,'#1fc26b'],['Vibración','2.1 mm/s',35,'#1fc26b'],['Temp. salida','41 °C',78,'#ffb21a']].map(([n,v,pct,c])=>`<div class="kpi" style="text-align:center"><div class="gauge" style="background:conic-gradient(${c} 0 ${pct}%,#262b30 0)"><span>${v.split(' ')[0]}</span></div><p style="margin-top:6px">${n}</p><p style="color:#9aa3ab">${v}</p></div>`).join('')}</div>
+  <div style="margin-top:12px;display:grid;gap:6px">${[['Monitor de fase','ok','Normal'],['Drenaje de condensado','ok','Sin obstrucción'],['Compresor','warn','Vigilar vibración']].map(([a,c,d])=>`<div style="display:flex;justify-content:space-between;background:#16191c;border:1px solid #262b30;border-radius:9px;padding:8px 10px"><span>${a}</span><span class="pill ${c}">${d}</span></div>`).join('')}</div>
+  <div style="display:flex;gap:8px;margin-top:12px"><span style="border:1px solid #2a3036;border-radius:8px;padding:7px 12px">Apagar</span><span style="border:1px solid #2a3036;border-radius:8px;padding:7px 12px">− 1 °C</span><span style="border:1px solid #2a3036;border-radius:8px;padding:7px 12px">+ 1 °C</span></div></div>`),
+/* NFC */ ()=>`<div class="mk nfcg">
+  <div style="aspect-ratio:1.586;border-radius:18px;background:linear-gradient(135deg,#1b1f24,#0b0d0f);border:1px solid #30363d;padding:18px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 30px 60px -25px #000;transform:rotate(-6deg)">
+   <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1fc26b" stroke-width="2"><path d="M6 8.5a6 6 0 0 1 0 7M9.5 6a10 10 0 0 1 0 12M13 3.5a14 14 0 0 1 0 17"/></svg>
+   <div><b style="font:800 18px Archivo,sans-serif">Tu negocio</b><p style="color:#9aa3ab">Acerca tu celular y califícanos</p><p style="color:#ffb21a;font-size:16px;letter-spacing:2px">★★★★★</p></div></div>
+  ${tel(`<div style="padding:22px 16px;text-align:center"><p style="color:#9aa3ab">Google</p><b style="font:700 16px Archivo,sans-serif">Califica a Tu negocio</b><p style="font-size:30px;color:#ffb21a;letter-spacing:4px;margin:16px 0">★★★★★</p><div class="field" style="text-align:left;min-height:90px">Excelente servicio, muy rápidos…</div><span style="display:block;margin-top:12px;background:#4aa3ff;color:#0e1012;border-radius:9px;padding:9px;font-weight:700">Publicar</span></div>`).replace('class="scr"','class="scr short"')}</div>`,
+/* Web */ ()=>web('relegpe24-source.github.io/rele',`<div style="padding:22px 18px;text-align:center;min-height:320px;background:radial-gradient(ellipse at top,#12251a,#0b0d0f 70%)"><span style="display:inline-grid;place-items:center;width:56px;height:56px;border-radius:99px;background:#1fc26b;color:#0e1012;font:800 20px Archivo,sans-serif">R</span>
+  <b style="display:block;font:800 18px Archivo,sans-serif;margin-top:8px">R.E.L.E.</b><p style="color:#9aa3ab">Tu negocio funcionando, aunque tú no estés</p>
+  <div style="display:grid;gap:8px;max-width:300px;margin:16px auto 0">${['Sitio de R.E.L.E.','WAR Company','WhatsApp','Instagram · Facebook · TikTok'].map((x,k)=>`<span style="border-radius:10px;padding:10px;font-weight:700;${k<2?'background:#1fc26b;color:#0e1012':'border:1px solid #2a3036'}">${x}</span>`).join('')}</div></div>`)
+];
+
+/* ======= SISTEMAS ======= */
+let fil='todos';
+$('#filters').innerHTML=FIL.map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${k==='todos'}">${l}</button>`).join('');
+function renderCards(){
+  const list=SYS.map((s,i)=>[s,i]).filter(([s])=>fil==='todos'||s.tags.includes(fil));
+  $('#cards').innerHTML=list.map(([s,i],k)=>`<article class="rev grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-8 lg:gap-12 items-center">
+   <div class="${k%2?'lg:order-2':''}">${MOCK[i]?MOCK[i]():''}</div>
+   <div>
+    <div class="flex flex-wrap items-center gap-3"><span class="font-m text-xs text-mute">${String(i+1).padStart(2,'0')} · ${esc(s.c)}</span><span class="text-[11px] font-m px-2 py-0.5 rounded bg-rele/15 text-rele">${esc(s.st)}</span></div>
+    <h3 class="font-d font-extrabold text-[clamp(26px,3vw,36px)] leading-tight mt-2">${esc(s.t)}</h3>
+    <p class="text-mute text-[17px] mt-3">${esc(s.d)}</p>
+    <p class="font-m text-xs text-rele mt-6 mb-2">Cómo funciona</p>
+    <div class="flow">${s.arq.map((a,n)=>`${n?'<span class="ar">→</span>':''}<span class="st">${esc(a)}</span>`).join('')}</div>
+    <p class="font-m text-xs text-rele mt-5 mb-2">Módulos</p>
+    <div class="flex flex-wrap gap-2">${s.mod.map(m=>`<span class="text-sm border border-line rounded-full px-3 py-1">${esc(m)}</span>`).join('')}</div>
+   </div></article>`).join('')||'<p class="text-mute">Sin sistemas en esta categoría.</p>';
+  const ro=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in-view');ro.unobserve(e.target)}}),{threshold:.15});
+  $$('#cards .rev').forEach(el=>ro.observe(el));
+}
+$('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;fil=b.dataset.f;$$('#filters .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderCards()});
+renderCards(); $('#nSys').textContent=SYS.length;
+let open=null;
+function tab(t){const s=SYS[open];$$('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t));
+  $('#mBody').innerHTML=t==='arq'
+   ?`<ol class="space-y-0">${s.arq.map((a,k)=>`<li class="relative pl-10 pb-5"><span class="absolute left-0 top-0 w-7 h-7 rounded-full border-2 border-rele grid place-items-center text-xs font-m">${k+1}</span>${k<s.arq.length-1?'<span class="absolute left-[13px] top-7 bottom-0 w-[2px] bg-line"></span>':''}<p class="pt-0.5">${esc(a)}</p></li>`).join('')}</ol>`
+   :`<ul class="grid sm:grid-cols-2 gap-2">${s.mod.map(m=>`<li class="border border-line rounded-lg p-3">${esc(m)}</li>`).join('')}</ul>`}
+$$('[data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
+const close=()=>$('#modal').classList.add('hidden');
+$('#mClose').addEventListener('click',close);$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+/* ======= STACK ======= */
+$('#stackGrid').innerHTML=STACK.map(([g,it])=>`<div class="border border-line rounded-2xl p-5"><h3 class="font-d font-bold text-lg">${esc(g)}</h3><ul class="mt-3 flex flex-wrap gap-2">${it.map(x=>`<li class="text-sm bg-panel border border-line rounded-md px-2.5 py-1">${esc(x)}</li>`).join('')}</ul></div>`).join('');
+
+/* ======= CONTACTO + QR ======= */
+$('#contactList').innerHTML=[
+ ['Correo',CONFIG.email,'mailto:'+CONFIG.email],
+ ['Teléfono',CONFIG.telTxt,'tel:'+CONFIG.tel.replace(/\s/g,'')],
+ ['WhatsApp',CONFIG.whatsappTxt,'https://wa.me/'+CONFIG.whatsapp],
+ ['LinkedIn','jorge-gar-32a8862a7',CONFIG.linkedin],
+ ['Ubicación',CONFIG.ciudad,null]
+].map(([k,v,h])=>`<li class="flex gap-4"><span class="w-24 text-mute shrink-0">${k}</span>${h?`<a class="underline decoration-rele underline-offset-4 break-all" href="${esc(h)}" target="_blank" rel="noopener">${esc(v)}</a>`:`<span>${esc(v)}</span>`}</li>`).join('');
+const pageUrl=/^https?:/.test(location.href)&&!/claude|localhost|127\.0/.test(location.host)?location.href.split('#')[0]:CONFIG.url;
+const vcard=`BEGIN:VCARD\nVERSION:3.0\nFN:${CONFIG.nombre}\nTITLE:Ingeniero Mecatrónico\nORG:R.E.L.E. / WAR Company\nTEL;TYPE=CELL:${CONFIG.tel}\nEMAIL:${CONFIG.email}\nURL:${pageUrl}\nADR:;;;Guadalupe;Nuevo León;;México\nEND:VCARD`;
+function qr(kind){
+  const txt=kind==='vcard'?vcard:pageUrl;$('#qr').innerHTML='';
+  try{qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];const q=qrcode(0,'M');q.addData(txt);q.make();
+    const n=q.getModuleCount(),m=4,px=Math.floor(520/(n+2*m)),c=document.createElement('canvas');c.width=c.height=px*(n+2*m);
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#0e1012';
+    for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))g.fillRect((k+m)*px,(r+m)*px,px,px);
+    c.style.width='100%';c.style.height='auto';c.style.imageRendering='pixelated';$('#qr').appendChild(c);$('#dl').href=c.toDataURL('image/png')
+  }catch(e){$('#qr').textContent='No se pudo generar el QR.'}
+  $('#qrTxt').textContent=kind==='vcard'?'Escanéalo para guardar mi contacto':pageUrl;
+  $$('[data-qr]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.qr===kind));
+}
+$$('[data-qr]').forEach(b=>b.addEventListener('click',()=>qr(b.dataset.qr)));
+$('#copy').addEventListener('click',()=>{navigator.clipboard.writeText(pageUrl).then(()=>{$('#copy').textContent='¡Copiado!';setTimeout(()=>$('#copy').textContent='Copiar enlace',1500)}).catch(()=>{$('#copy').textContent='Copia: '+pageUrl})});
+qr('url');
+}
+</script>
+</body>
+</html>
