@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema R.E.L.E — Plataforma multi-negocio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--pri:#8CC63F;--osc:#16251B;--bg:#F5F7F3;--card:#fff;--txt:#1d2520;--mut:#6b766e;--bor:#e3e8e1;--err:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Source Sans 3',system-ui,sans-serif;background:var(--bg);color:var(--txt);font-size:15px}
+h1,h2,h3{font-family:'Outfit',system-ui,sans-serif;margin:0 0 .6rem}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:10px;padding:.55rem .95rem;background:var(--pri);color:var(--osc);font-weight:600}
+button.sec{background:transparent;border:1px solid var(--bor);color:var(--txt)}
+button.peligro{background:transparent;border:1px solid var(--err);color:var(--err)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{width:100%;padding:.5rem .65rem;border:1px solid var(--bor);border-radius:9px;background:#fff}
+label{display:block;font-size:.85rem;color:var(--mut);margin:.55rem 0 .2rem}
+.app{display:flex;min-height:100vh}
+nav{width:220px;background:var(--osc);color:#fff;padding:1rem .7rem;flex-shrink:0;display:flex;flex-direction:column;gap:.2rem}
+nav .marca{display:flex;align-items:center;gap:.6rem;margin-bottom:1rem;padding:0 .3rem}
+nav .marca img{width:38px;height:38px;border-radius:9px;object-fit:cover;background:var(--pri)}
+nav .marca b{font-family:'Outfit',system-ui,sans-serif;font-size:1rem;line-height:1.1}
+nav a{color:#d8e4d6;text-decoration:none;padding:.5rem .7rem;border-radius:9px;display:flex;justify-content:space-between;align-items:center}
+nav a.act,nav a:hover{background:rgba(255,255,255,.1);color:#fff}
+nav a .candado{font-size:.75rem;opacity:.7}
+nav .pie{margin-top:auto;font-size:.8rem;color:#9fb09c;padding:.4rem}
+main{flex:1;padding:1.4rem;max-width:1150px}
+.card{background:var(--card);border:1px solid var(--bor);border-radius:14px;padding:1rem;margin-bottom:1rem}
+.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpi b{display:block;font-family:'Outfit',system-ui,sans-serif;font-size:1.7rem}
+.kpi span{color:var(--mut);font-size:.85rem}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:.5rem;border-bottom:1px solid var(--bor);font-size:.93rem}
+th{color:var(--mut);font-weight:600;font-size:.82rem}
+.fila{display:flex;gap:.6rem;flex-wrap:wrap;align-items:end}
+.fila>*{flex:1;min-width:140px}
+.chip{display:inline-block;padding:.12rem .55rem;border-radius:20px;font-size:.78rem;background:#eef5e4;color:var(--osc)}
+.chip.alerta{background:#fdecea;color:var(--err)}
+.mut{color:var(--mut)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.login{max-width:440px;margin:6vh auto;padding:1rem}
+.toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--osc);color:#fff;padding:.6rem 1rem;border-radius:10px;opacity:0;transition:.25s;pointer-events:none}
+.toast.ver{opacity:1}
+.bloqueado{text-align:center;padding:2rem}
+.manual h3{margin-top:1rem}
+@media(max-width:760px){.app{flex-direction:column}nav{width:100%;flex-direction:row;overflow-x:auto;padding:.5rem}nav .marca,nav .pie{display:none}nav a{white-space:nowrap}main{padding:1rem}}
+</style>
+</head>
+<body>
+<div id="raiz"></div>
+<div class="toast" id="toast"></div>
+<script>
+/* =========================================================
+   Sistema R.E.L.E — Plataforma multi-negocio (multi-tenant)
+   - Modo demo: datos en el navegador (localStorage).
+   - Capa de datos aislada en Datos.* para cambiar a Supabase
+     (ver ../supabase/schema.sql y ../prompt_claude_code.md).
+   ========================================================= */
+
+const PLANES = {
+  basico:   {nombre:'Básico',   precio:100, maxModulos:1},
+  completo: {nombre:'Completo', precio:200, maxModulos:4}
+};
+const MODULOS = {
+  agenda:     {nombre:'Agenda y clientes', icono:'📅'},
+  caja:       {nombre:'Cobro y corte de caja', icono:'💵'},
+  inventario: {nombre:'Inventario de insumos', icono:'📦'},
+  comisiones: {nombre:'Comisiones por empleada', icono:'🧾'}
+};
+const SIEMPRE = {inicio:'🏠 Inicio', reportes:'📊 Reportes', datos:'⇅ Importar / Exportar', config:'⚙️ Configuración', manual:'📘 Manual'};
+const ROLES = {
+  dueno:     {nombre:'Dueña/o',   puede:['*']},
+  encargada: {nombre:'Encargada', puede:['inicio','agenda','caja','inventario','comisiones','reportes','datos','manual']},
+  empleada:  {nombre:'Empleada',  puede:['inicio','agenda','caja','comisiones','manual']}
+};
+
+/* ---------- Plantillas de nicho ---------- */
+const PLANTILLAS = {
+  unas_estetica: {
+    nombre:'Uñas y estética',
+    colores:{pri:'#E58FB1', osc:'#2B1A24'},
+    modulosBasico:['agenda'],
+    modulosCompleto:['agenda','caja','inventario','comisiones'],
+    categoriasServicio:['Manos','Pies','Uñas acrílicas','Diseño','Pestañas y cejas'],
+    servicios:[
+      {nombre:'Manicure básico', categoria:'Manos', precio:150, minutos:40},
+      {nombre:'Manicure en gel', categoria:'Manos', precio:250, minutos:60},
+      {nombre:'Uñas acrílicas (set completo)', categoria:'Uñas acrílicas', precio:450, minutos:120},
+      {nombre:'Relleno acrílico', categoria:'Uñas acrílicas', precio:300, minutos:90},
+      {nombre:'Pedicure spa', categoria:'Pies', precio:320, minutos:60},
+      {nombre:'Diseño por uña', categoria:'Diseño', precio:20, minutos:5},
+      {nombre:'Retiro de gel/acrílico', categoria:'Diseño', precio:100, minutos:30},
+      {nombre:'Laminado de cejas', categoria:'Pestañas y cejas', precio:350, minutos:45}
+    ],
+    productos:[
+      {nombre:'Esmalte en gel (frasco)', unidad:'pza', stock:24, minimo:8, costo:85},
+      {nombre:'Polvo acrílico 28 g', unidad:'pza', stock:6, minimo:3, costo:160},
+      {nombre:'Monómero 120 ml', unidad:'pza', stock:2, minimo:2, costo:210},
+      {nombre:'Tips (caja 500)', unidad:'caja', stock:3, minimo:1, costo:180},
+      {nombre:'Limas desechables', unidad:'pza', stock:40, minimo:20, costo:6},
+      {nombre:'Algodón (rollo)', unidad:'pza', stock:4, minimo:2, costo:45}
+    ],
+    recordatorioDias:21,
+    textoRecordatorio:'Hola {cliente} 💅 ya van {dias} días desde tu último servicio en {negocio}. ¿Te agendo tu relleno o tu manicure esta semana?'
+  }
+};
+
+/* ---------- Capa de datos (demo: localStorage) ---------- */
+const CLAVE='rele_sistemas_nicho_v1';
+const Datos = {
+  _s:null,
+  cargar(){ try{ this._s = JSON.parse(localStorage.getItem(CLAVE)) || {negocios:[], sesion:null}; }catch(e){ this._s={negocios:[],sesion:null}; } return this._s; },
+  guardar(){ try{ localStorage.setItem(CLAVE, JSON.stringify(this._s)); }catch(e){ aviso('No se pudo guardar en este navegador'); } },
+  get estado(){ return this._s || this.cargar(); }
+};
+const uid = () => Math.random().toString(36).slice(2,10);
+const hoyISO = () => new Date().toISOString().slice(0,10);
+const dinero = n => '$'+(Number(n)||0).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:2});
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function aviso(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('ver');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('ver'),2200);}
+
+function crearNegocio({nombre, plantilla, plan, dueno, pin, demo}){
+  const p = PLANTILLAS[plantilla];
+  const n = {
+    id:uid(), nombre, plantilla, plan, creado:hoyISO(), demo:!!demo,
+    logo:'', colores:{...p.colores},
+    modulos: plan==='completo' ? [...p.modulosCompleto] : [...p.modulosBasico],
+    categorias:[...p.categoriasServicio],
+    recordatorioDias:p.recordatorioDias, textoRecordatorio:p.textoRecordatorio,
+    usuarios:[{id:uid(), nombre:dueno, pin, rol:'dueno', comision:0}],
+    servicios:p.servicios.map(s=>({id:uid(),...s})),
+    productos:p.productos.map(s=>({id:uid(),...s})),
+    clientes:[], citas:[], ventas:[], movimientos:[],
+    exportColumnas:{}
+  };
+  Datos.estado.negocios.push(n); Datos.guardar(); return n;
+}
+
+function cargarDemo(){
+  const n = crearNegocio({nombre:'Estudio de Uñas Valeria (demo)', plantilla:'unas_estetica', plan:'completo', dueno:'Valeria', pin:'1234', demo:true});
+  n.usuarios.push({id:uid(),nombre:'Karla',pin:'1111',rol:'encargada',comision:35},{id:uid(),nombre:'Mónica',pin:'2222',rol:'empleada',comision:40});
+  const nombres=['Ana López','Brenda Ruiz','Carla Méndez','Daniela Garza','Elena Torres','Fernanda Soto','Gaby Treviño','Hilda Cantú'];
+  n.clientes = nombres.map((x,i)=>({id:uid(),nombre:x,telefono:'8100000'+String(100+i),notas:i%3?'':'Alérgica al monómero fuerte',alta:hoyISO()}));
+  const emps=n.usuarios.slice(1); const hoy=new Date();
+  for(let d=-35; d<=3; d++){
+    const f=new Date(hoy); f.setDate(hoy.getDate()+d); const fecha=f.toISOString().slice(0,10);
+    const cant = d>0?2:(2+((d*7+40)%3));
+    for(let k=0;k<cant;k++){
+      const c=n.clientes[(Math.abs(d)*3+k)%n.clientes.length], s=n.servicios[(Math.abs(d)+k*2)%n.servicios.length], e=emps[(k+Math.abs(d))%2];
+      const hora=String(10+k*2).padStart(2,'0')+':00';
+      const cita={id:uid(),fecha,hora,clienteId:c.id,servicioId:s.id,empleadaId:e.id,estado:d<0?'atendida':'agendada'};
+      n.citas.push(cita);
+      if(d<0) n.ventas.push({id:uid(),fecha,clienteId:c.id,empleadaId:e.id,metodo:['efectivo','transferencia','tarjeta'][k%3],partidas:[{servicioId:s.id,nombre:s.nombre,precio:s.precio,cant:1}],total:s.precio});
+    }
+  }
+  Datos.guardar(); return n;
+}
+
+/* ---------- Sesión y permisos ---------- */
+let vista='inicio';
+const negocio = () => Datos.estado.negocios.find(n=>n.id===Datos.estado.sesion?.negocioId);
+const usuario = () => negocio()?.usuarios.find(u=>u.id===Datos.estado.sesion?.usuarioId);
+function puede(v){ const r=ROLES[usuario()?.rol]; return r && (r.puede.includes('*')||r.puede.includes(v)); }
+function moduloActivo(m){ return negocio().modulos.includes(m); }
+function aplicarColores(n){ const r=document.documentElement.style; r.setProperty('--pri',n?.colores.pri||'#8CC63F'); r.setProperty('--osc',n?.colores.osc||'#16251B'); }
+
+/* ---------- Render principal ---------- */
+function render(){
+  const R=document.getElementById('raiz');
+  if(!negocio()||!usuario()){ aplicarColores(null); R.innerHTML=vistaLogin(); return; }
+  const n=negocio(); aplicarColores(n);
+  if(!puede(vista)) vista='inicio';
+  const links=[['inicio',SIEMPRE.inicio],...Object.entries(MODULOS).map(([k,m])=>[k,m.icono+' '+m.nombre]),['reportes',SIEMPRE.reportes],['datos',SIEMPRE.datos],['config',SIEMPRE.config],['manual',SIEMPRE.manual]]
+    .filter(([k])=>puede(k));
+  R.innerHTML=`<div class="app"><nav>
+    <div class="marca">${n.logo?`<img src="${n.logo}" alt="">`:`<img alt="" src="data:image/svg+xml,${encodeURIComponent('<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 38 38\"><rect width=\"38\" height=\"38\" rx=\"9\" fill=\"'+n.colores.pri+'\"/><text x=\"19\" y=\"25\" font-size=\"17\" text-anchor=\"middle\" font-family=\"sans-serif\" fill=\"'+n.colores.osc+'\">'+esc(n.nombre[0]||'N')+'</text></svg>')}">`}<b>${esc(n.nombre)}</b></div>
+    ${links.map(([k,t])=>`<a href="#" data-ir="${k}" class="${vista===k?'act':''}">${t}${MODULOS[k]&&!moduloActivo(k)?'<span class="candado">🔒</span>':''}</a>`).join('')}
+    <div class="pie">${esc(usuario().nombre)} · ${ROLES[usuario().rol].nombre}<br>Plan ${PLANES[n.plan].nombre} (${dinero(PLANES[n.plan].precio)}/mes)<br><a href="#" data-acc="salir" style="padding:0;margin-top:.4rem">Cerrar sesión</a></div>
+  </nav><main id="main">${vistaActual()}</main></div>`;
+}
+function vistaActual(){
+  if(MODULOS[vista] && !moduloActivo(vista)) return `<div class="card bloqueado"><h2>${MODULOS[vista].icono} ${MODULOS[vista].nombre}</h2><p class="mut">Este módulo está incluido en el plan Completo (${dinero(PLANES.completo.precio)}/mes).</p><p>Pide el cambio de plan por WhatsApp al 81 2442 5417.</p></div>`;
+  return ({inicio:vInicio,agenda:vAgenda,caja:vCaja,inventario:vInventario,comisiones:vComisiones,reportes:vReportes,datos:vDatos,config:vConfig,manual:vManual})[vista]();
+}
+
+/* ---------- Login / alta de negocio ---------- */
+function vistaLogin(){
+  const negs=Datos.estado.negocios;
+  return `<div class="login">
+   <h1>Sistema R.E.L.E</h1><p class="mut">Tu negocio funcionando, aunque tú no estés.</p>
+   ${negs.length?`<div class="card"><h3>Entrar</h3>
+     <label>Negocio</label><select id="lnNeg">${negs.map(n=>`<option value="${n.id}">${esc(n.nombre)}</option>`).join('')}</select>
+     <label>Usuario</label><select id="lnUsr"></select>
+     <label>PIN</label><input id="lnPin" type="password" inputmode="numeric" maxlength="6" placeholder="4 dígitos">
+     <div style="margin-top:.8rem"><button data-acc="entrar">Entrar</button></div>
+     ${negs.some(n=>n.demo)?'<p class="mut" style="font-size:.85rem">Demo: Valeria 1234 · Karla 1111 · Mónica 2222</p>':''}
+   </div>`:''}
+   <div class="card"><h3>Crear negocio nuevo</h3>
+     <label>Nombre del negocio</label><input id="nnNom" placeholder="Ej. Nails Studio Ana">
+     <label>Giro (plantilla)</label><select id="nnPla">${Object.entries(PLANTILLAS).map(([k,p])=>`<option value="${k}">${p.nombre}</option>`).join('')}</select>
+     <label>Plan</label><select id="nnPlan">${Object.entries(PLANES).map(([k,p])=>`<option value="${k}">${p.nombre} — ${dinero(p.precio)}/mes</option>`).join('')}</select>
+     <div class="fila"><div><label>Tu nombre</label><input id="nnDue"></div><div><label>PIN (4 dígitos)</label><input id="nnPin" type="password" inputmode="numeric" maxlength="6"></div></div>
+     <div style="margin-top:.8rem;display:flex;gap:.5rem;flex-wrap:wrap"><button data-acc="crear">Crear</button>${negs.some(n=>n.demo)?'':'<button class="sec" data-acc="demo">Cargar negocio de demostración</button>'}</div>
+   </div></div>`;
+}
+function llenarUsuariosLogin(){
+  const s=document.getElementById('lnNeg'); if(!s) return;
+  const n=Datos.estado.negocios.find(x=>x.id===s.value);
+  document.getElementById('lnUsr').innerHTML=n.usuarios.map(u=>`<option value="${u.id}">${esc(u.nombre)} (${ROLES[u.rol].nombre})</option>`).join('');
+}
+
+/* ---------- Helpers de datos ---------- */
+const porId=(arr,id)=>arr.find(x=>x.id===id);
+function enRango(fecha,desde,hasta){return fecha>=desde&&fecha<=hasta;}
+function inicioPeriodo(p){const d=new Date(); if(p==='semana'){d.setDate(d.getDate()-((d.getDay()+6)%7));} else if(p==='mes'){d.setDate(1);} else if(p==='anio'){d.setMonth(0,1);} return d.toISOString().slice(0,10);}
+function ultimaVisita(n,cid){return n.ventas.filter(v=>v.clienteId===cid).map(v=>v.fecha).sort().pop();}
+function diasDesde(f){return f?Math.floor((new Date(hoyISO())-new Date(f))/864e5):null;}
+function verVentas(n){ return usuario().rol==='empleada' ? n.ventas.filter(v=>v.empleadaId===usuario().id) : n.ventas; }
+
+/* ---------- Inicio ---------- */
+function vInicio(){
+  const n=negocio(), hoy=hoyISO();
+  const citasHoy=n.citas.filter(c=>c.fecha===hoy).sort((a,b)=>a.hora.localeCompare(b.hora));
+  const vHoy=verVentas(n).filter(v=>v.fecha===hoy).reduce((s,v)=>s+v.total,0);
+  const vMes=verVentas(n).filter(v=>v.fecha>=inicioPeriodo('mes')).reduce((s,v)=>s+v.total,0);
+  const bajos=n.productos.filter(p=>p.stock<=p.minimo);
+  const porRecordar=n.clientes.filter(c=>{const d=diasDesde(ultimaVisita(n,c.id));return d!==null&&d>=n.recordatorioDias;});
+  return `<div class="top"><h1>Hola, ${esc(usuario().nombre)}</h1><span class="mut">${new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})}</span></div>
+  ${n.demo?'<div class="card" style="background:#fff8e6"><b>Negocio de demostración.</b> Los datos son ficticios.</div>':''}
+  <div class="grid">
+   <div class="card kpi"><span>Citas de hoy</span><b>${citasHoy.length}</b></div>
+   ${moduloActivo('caja')&&puede('caja')?`<div class="card kpi"><span>Ventas de hoy</span><b>${dinero(vHoy)}</b></div><div class="card kpi"><span>Ventas del mes</span><b>${dinero(vMes)}</b></div>`:''}
+   ${moduloActivo('inventario')&&puede('inventario')?`<div class="card kpi"><span>Insumos por agotarse</span><b>${bajos.length}</b></div>`:''}
+   ${moduloActivo('agenda')?`<div class="card kpi"><span>Clientas para recordar</span><b>${porRecordar.length}</b></div>`:''}
+  </div>
+  <div class="card"><h3>Agenda de hoy</h3>${tablaCitas(citasHoy)||'<p class="mut">Sin citas hoy.</p>'}</div>`;
+}
+function tablaCitas(lista){
+  const n=negocio(); if(!lista.length) return '';
+  return `<table><tr><th>Hora</th><th>Clienta</th><th>Servicio</th><th>Atiende</th><th>Estado</th><th></th></tr>${lista.map(c=>{
+    const cl=porId(n.clientes,c.clienteId), s=porId(n.servicios,c.servicioId), e=porId(n.usuarios,c.empleadaId);
+    return `<tr><td>${c.fecha!==hoyISO()?esc(c.fecha)+' ':''}${esc(c.hora)}</td><td>${esc(cl?.nombre)}</td><td>${esc(s?.nombre)}</td><td>${esc(e?.nombre)}</td><td><span class="chip">${esc(c.estado)}</span></td>
+    <td>${c.estado==='agendada'?`${moduloActivo('caja')&&puede('caja')?`<button data-acc="cobrarCita" data-id="${c.id}">Cobrar</button> `:`<button class="sec" data-acc="atendida" data-id="${c.id}">Atendida</button> `}<button class="sec" data-acc="cancelarCita" data-id="${c.id}">Cancelar</button>`:''}</td></tr>`;}).join('')}</table>`;
+}
+
+/* ---------- Agenda y clientes ---------- */
+function vAgenda(){
+  const n=negocio(), hoy=hoyISO();
+  const prox=n.citas.filter(c=>c.fecha>=hoy&&c.estado==='agendada').sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
+  const emps=n.usuarios;
+  return `<div class="top"><h1>📅 Agenda y clientes</h1></div>
+  <div class="card"><h3>Nueva cita</h3><div class="fila">
+   <div><label>Clienta</label><select id="ciCli"><option value="">— Elegir —</option>${n.clientes.map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join('')}</select></div>
+   <div><label>Servicio</label><select id="ciSer">${n.servicios.map(s=>`<option value="${s.id}">${esc(s.nombre)} · ${dinero(s.precio)}</option>`).join('')}</select></div>
+   <div><label>Atiende</label><select id="ciEmp">${emps.map(u=>`<option value="${u.id}">${esc(u.nombre)}</option>`).join('')}</select></div>
+   <div><label>Fecha</label><input id="ciFec" type="date" value="${hoy}"></div>
+   <div><label>Hora</label><input id="ciHor" type="time" value="11:00"></div>
+   <div style="flex:0"><button data-acc="nuevaCita">Agendar</button></div></div></div>
+  <div class="card"><h3>Próximas citas</h3>${tablaCitas(prox)||'<p class="mut">No hay citas próximas.</p>'}</div>
+  <div class="card"><h3>Clientas</h3><div class="fila">
+   <div><label>Nombre</label><input id="clNom"></div><div><label>WhatsApp (10 dígitos)</label><input id="clTel" inputmode="tel"></div><div><label>Notas (alergias, gustos)</label><input id="clNot"></div>
+   <div style="flex:0"><button data-acc="nuevaCliente">Agregar</button></div></div>
+   <table style="margin-top:.8rem"><tr><th>Nombre</th><th>WhatsApp</th><th>Última visita</th><th>Notas</th><th></th></tr>${n.clientes.map(c=>{const u=ultimaVisita(n,c.id), d=diasDesde(u);
+     return `<tr><td>${esc(c.nombre)}</td><td>${esc(c.telefono)}</td><td>${u?esc(u)+` <span class="chip ${d>=n.recordatorioDias?'alerta':''}">hace ${d} días</span>`:'<span class="mut">—</span>'}</td><td>${esc(c.notas)}</td>
+     <td>${c.telefono?`<button class="sec" data-acc="recordar" data-id="${c.id}">Recordar por WhatsApp</button>`:''}</td></tr>`;}).join('')}</table></div>`;
+}
+
+/* ---------- Cobro y corte de caja ---------- */
+let carrito=[], carritoCita=null;
+function vCaja(){
+  const n=negocio(), fecha=document.getElementById('cjFecha')?.value||hoyISO();
+  const del=verVentas(n).filter(v=>v.fecha===fecha);
+  const porMetodo={efectivo:0,transferencia:0,tarjeta:0}; del.forEach(v=>porMetodo[v.metodo]=(porMetodo[v.metodo]||0)+v.total);
+  const total=carrito.reduce((s,p)=>s+p.precio*p.cant,0);
+  return `<div class="top"><h1>💵 Cobro y corte de caja</h1></div>
+  <div class="card"><h3>Cobrar</h3><div class="fila">
+   <div><label>Clienta</label><select id="cbCli"><option value="">Mostrador</option>${n.clientes.map(c=>`<option value="${c.id}" ${carritoCita?.clienteId===c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></div>
+   <div><label>Atendió</label><select id="cbEmp">${n.usuarios.map(u=>`<option value="${u.id}" ${(carritoCita?carritoCita.empleadaId:usuario().id)===u.id?'selected':''}>${esc(u.nombre)}</option>`).join('')}</select></div>
+   <div><label>Agregar servicio</label><select id="cbSer">${n.servicios.map(s=>`<option value="${s.id}">${esc(s.nombre)} · ${dinero(s.precio)}</option>`).join('')}</select></div>
+   <div style="flex:0"><button class="sec" data-acc="agregarCarrito">+ Agregar</button></div></div>
+   <table style="margin-top:.8rem"><tr><th>Concepto</th><th>Cant.</th><th>Precio</th><th></th></tr>${carrito.map((p,i)=>`<tr><td>${esc(p.nombre)}</td><td>${p.cant}</td><td>${dinero(p.precio*p.cant)}</td><td><button class="sec" data-acc="quitarCarrito" data-i="${i}">Quitar</button></td></tr>`).join('')||'<tr><td colspan="4" class="mut">Sin conceptos.</td></tr>'}</table>
+   <div class="fila" style="margin-top:.8rem"><div><label>Forma de pago</label><select id="cbMet"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="tarjeta">Tarjeta</option></select></div>
+   <div><label>Total</label><input readonly value="${dinero(total)}"></div><div style="flex:0"><button data-acc="cobrar" ${carrito.length?'':'disabled'}>Cobrar</button></div></div></div>
+  <div class="card"><div class="top"><h3>Corte de caja</h3><div style="max-width:180px"><input id="cjFecha" type="date" value="${fecha}" data-cambio="render"></div></div>
+   <div class="grid">${Object.entries(porMetodo).map(([k,v])=>`<div class="kpi"><span>${k[0].toUpperCase()+k.slice(1)}</span><b>${dinero(v)}</b></div>`).join('')}<div class="kpi"><span>Total del día (${del.length} ventas)</span><b>${dinero(del.reduce((s,v)=>s+v.total,0))}</b></div></div></div>`;
+}
+
+/* ---------- Inventario ---------- */
+function vInventario(){
+  const n=negocio();
+  return `<div class="top"><h1>📦 Inventario de insumos</h1></div>
+  <div class="card"><h3>Agregar insumo</h3><div class="fila">
+   <div><label>Nombre</label><input id="inNom"></div><div><label>Unidad</label><input id="inUni" value="pza"></div><div><label>Existencia</label><input id="inSto" type="number" min="0" value="0"></div><div><label>Mínimo</label><input id="inMin" type="number" min="0" value="1"></div><div><label>Costo</label><input id="inCos" type="number" min="0" value="0"></div>
+   <div style="flex:0"><button data-acc="nuevoProducto">Agregar</button></div></div></div>
+  <div class="card"><table><tr><th>Insumo</th><th>Existencia</th><th>Mínimo</th><th>Costo</th><th>Ajustar</th></tr>${n.productos.map(p=>`<tr><td>${esc(p.nombre)} ${p.stock<=p.minimo?'<span class="chip alerta">Comprar</span>':''}</td><td>${p.stock} ${esc(p.unidad)}</td><td>${p.minimo}</td><td>${dinero(p.costo)}</td>
+   <td style="white-space:nowrap"><button class="sec" data-acc="stock" data-id="${p.id}" data-d="-1">−1 (uso)</button> <button class="sec" data-acc="stock" data-id="${p.id}" data-d="1">+1</button></td></tr>`).join('')}</table>
+   <p class="mut" style="font-size:.85rem">Valor del inventario: ${dinero(n.productos.reduce((s,p)=>s+p.stock*p.costo,0))}. Cada ajuste queda registrado con usuario y fecha.</p></div>`;
+}
+
+/* ---------- Comisiones ---------- */
+function vComisiones(){
+  const n=negocio(), per=document.getElementById('coPer')?.value||'semana', desde=inicioPeriodo(per), hasta=hoyISO();
+  const lista=n.usuarios.filter(u=>usuario().rol!=='empleada'||u.id===usuario().id);
+  return `<div class="top"><h1>🧾 Comisiones</h1><div style="max-width:180px"><select id="coPer" data-cambio="render"><option value="semana" ${per==='semana'?'selected':''}>Esta semana</option><option value="mes" ${per==='mes'?'selected':''}>Este mes</option></select></div></div>
+  <div class="card"><table><tr><th>Empleada</th><th>% comisión</th><th>Servicios</th><th>Vendido</th><th>Comisión</th></tr>${lista.map(u=>{
+    const vs=n.ventas.filter(v=>v.empleadaId===u.id&&enRango(v.fecha,desde,hasta)); const t=vs.reduce((s,v)=>s+v.total,0);
+    return `<tr><td>${esc(u.nombre)}</td><td>${u.comision}%</td><td>${vs.length}</td><td>${dinero(t)}</td><td><b>${dinero(t*u.comision/100)}</b></td></tr>`;}).join('')}</table>
+   <p class="mut" style="font-size:.85rem">Del ${desde} al ${hasta}. El % se cambia en Configuración → Usuarios.</p></div>`;
+}
+
+/* ---------- Reportes ---------- */
+function vReportes(){
+  const n=negocio(), per=document.getElementById('rpPer')?.value||'mes', desde=inicioPeriodo(per), hasta=hoyISO();
+  const vs=n.ventas.filter(v=>enRango(v.fecha,desde,hasta));
+  const top={}; vs.forEach(v=>v.partidas.forEach(p=>{top[p.nombre]=(top[p.nombre]||0)+p.precio*p.cant;}));
+  const cli={}; vs.forEach(v=>{if(v.clienteId)cli[v.clienteId]=(cli[v.clienteId]||0)+1;});
+  const dia={}; vs.forEach(v=>dia[v.fecha]=(dia[v.fecha]||0)+v.total);
+  const met={}; vs.forEach(v=>met[v.metodo]=(met[v.metodo]||0)+v.total);
+  const maxDia=Math.max(1,...Object.values(dia));
+  return `<div class="top"><h1>📊 Reportes</h1><div style="max-width:200px"><select id="rpPer" data-cambio="render">${[['semana','Esta semana'],['mes','Este mes'],['anio','Este año']].map(([k,t])=>`<option value="${k}" ${per===k?'selected':''}>${t}</option>`).join('')}</select></div></div>
+  <div class="grid"><div class="card kpi"><span>Ventas</span><b>${dinero(vs.reduce((s,v)=>s+v.total,0))}</b></div><div class="card kpi"><span>Servicios cobrados</span><b>${vs.length}</b></div><div class="card kpi"><span>Ticket promedio</span><b>${dinero(vs.length?vs.reduce((s,v)=>s+v.total,0)/vs.length:0)}</b></div>
+   <div class="card kpi"><span>Citas canceladas</span><b>${n.citas.filter(c=>c.estado==='cancelada'&&enRango(c.fecha,desde,hasta)).length}</b></div></div>
+  <div class="card"><h3>Ventas por día</h3>${Object.keys(dia).sort().map(f=>`<div style="display:flex;align-items:center;gap:.6rem;margin:.2rem 0"><span class="mut" style="width:90px;font-size:.82rem">${f}</span><div style="height:14px;border-radius:4px;background:var(--pri);width:${(dia[f]/maxDia*70).toFixed(1)}%"></div><span style="font-size:.82rem">${dinero(dia[f])}</span></div>`).join('')||'<p class="mut">Sin ventas en el periodo.</p>'}</div>
+  <div class="grid"><div class="card"><h3>Servicios que más venden</h3><table>${Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${dinero(v)}</td></tr>`).join('')}</table></div>
+   <div class="card"><h3>Clientas frecuentes</h3><table>${Object.entries(cli).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>`<tr><td>${esc(porId(n.clientes,k)?.nombre)}</td><td>${v} visitas</td></tr>`).join('')}</table></div>
+   <div class="card"><h3>Por forma de pago</h3><table>${Object.entries(met).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${dinero(v)}</td></tr>`).join('')}</table></div></div>`;
+}
+
+/* ---------- Importar / Exportar (CSV compatible con Excel) ---------- */
+const TABLAS={
+  clientes:{nombre:'Clientas', campos:['nombre','telefono','notas','alta']},
+  servicios:{nombre:'Servicios', campos:['nombre','categoria','precio','minutos']},
+  productos:{nombre:'Insumos', campos:['nombre','unidad','stock','minimo','costo']},
+  ventas:{nombre:'Ventas', campos:['fecha','cliente','empleada','metodo','conceptos','total'], soloExportar:true},
+  citas:{nombre:'Citas', campos:['fecha','hora','cliente','servicio','empleada','estado'], soloExportar:true}
+};
+function filasTabla(n,t){
+  if(t==='ventas') return n.ventas.map(v=>({fecha:v.fecha,cliente:porId(n.clientes,v.clienteId)?.nombre||'Mostrador',empleada:porId(n.usuarios,v.empleadaId)?.nombre,metodo:v.metodo,conceptos:v.partidas.map(p=>p.nombre).join(' + '),total:v.total}));
+  if(t==='citas') return n.citas.map(c=>({fecha:c.fecha,hora:c.hora,cliente:porId(n.clientes,c.clienteId)?.nombre,servicio:porId(n.servicios,c.servicioId)?.nombre,empleada:porId(n.usuarios,c.empleadaId)?.nombre,estado:c.estado}));
+  return n[t];
+}
+function vDatos(){
+  const n=negocio();
+  return `<div class="top"><h1>⇅ Importar / Exportar</h1></div>
+  <p class="mut">Archivos CSV que se abren y se guardan desde Excel. Elige qué columnas exportar; la estructura se recuerda.</p>
+  ${Object.entries(TABLAS).map(([k,t])=>{const sel=n.exportColumnas[k]||t.campos;return `<div class="card"><h3>${t.nombre}</h3>
+   <div style="display:flex;gap:.8rem;flex-wrap:wrap">${t.campos.map(c=>`<label style="display:flex;gap:.3rem;align-items:center;margin:0;color:var(--txt)"><input type="checkbox" style="width:auto" data-col="${k}" value="${c}" ${sel.includes(c)?'checked':''}>${c}</label>`).join('')}</div>
+   <div style="margin-top:.7rem;display:flex;gap:.5rem;flex-wrap:wrap"><button data-acc="exportar" data-t="${k}">Exportar ${t.nombre}</button>
+   ${t.soloExportar?'':`<label class="sec" style="margin:0;border:1px solid var(--bor);border-radius:10px;padding:.55rem .95rem;cursor:pointer;color:var(--txt)">Importar CSV<input type="file" accept=".csv" style="display:none" data-importar="${k}"></label><span class="mut" style="font-size:.82rem;align-self:center">Encabezados: ${t.campos.join(', ')}</span>`}</div></div>`;}).join('')}`;
+}
+function aCSV(filas,cols){const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};return '﻿'+[cols.join(','),...filas.map(f=>cols.map(c=>q(f[c])).join(','))].join('\r\n');}
+function deCSV(txt){
+  txt=txt.replace(/^﻿/,''); const filas=[]; let f=[],c='',q=false;
+  for(let i=0;i<txt.length;i++){const ch=txt[i];
+    if(q){if(ch==='"'){if(txt[i+1]==='"'){c+='"';i++;}else q=false;}else c+=ch;}
+    else if(ch==='"')q=true; else if(ch===','||ch===';'){f.push(c);c='';} else if(ch==='\n'){f.push(c);filas.push(f);f=[];c='';} else if(ch!=='\r')c+=ch;}
+  if(c||f.length){f.push(c);filas.push(f);}
+  const enc=(filas.shift()||[]).map(h=>h.trim().toLowerCase());
+  return {enc, filas:filas.filter(r=>r.some(x=>x.trim())).map(r=>Object.fromEntries(enc.map((h,i)=>[h,(r[i]||'').trim()])))};
+}
+
+/* ---------- Configuración ---------- */
+function vConfig(){
+  const n=negocio(), p=PLANES[n.plan], esDueno=usuario().rol==='dueno';
+  return `<div class="top"><h1>⚙️ Configuración</h1></div>
+  <div class="card"><h3>Tu negocio</h3><div class="fila">
+   <div><label>Nombre</label><input id="cfNom" value="${esc(n.nombre)}"></div>
+   <div><label>Color principal</label><input id="cfPri" type="color" value="${n.colores.pri}"></div>
+   <div><label>Color oscuro</label><input id="cfOsc" type="color" value="${n.colores.osc}"></div>
+   <div><label>Logo (imagen)</label><input id="cfLogo" type="file" accept="image/*"></div></div>
+   <div class="fila"><div><label>Recordar a clientas después de (días)</label><input id="cfDias" type="number" min="1" value="${n.recordatorioDias}"></div>
+   <div style="flex:3"><label>Mensaje de recordatorio ({cliente}, {dias}, {negocio})</label><input id="cfTxt" value="${esc(n.textoRecordatorio)}"></div></div>
+   <div style="margin-top:.8rem"><button data-acc="guardarNegocio">Guardar cambios</button></div></div>
+  <div class="card"><h3>Catálogo de servicios</h3><div class="fila">
+   <div><label>Servicio</label><input id="svNom"></div><div><label>Categoría</label><select id="svCat">${n.categorias.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div><div><label>Precio</label><input id="svPre" type="number" min="0"></div><div><label>Minutos</label><input id="svMin" type="number" min="5" value="30"></div>
+   <div style="flex:0"><button data-acc="nuevoServicio">Agregar</button></div></div>
+   <table style="margin-top:.8rem"><tr><th>Servicio</th><th>Categoría</th><th>Precio</th><th>Min.</th><th></th></tr>${n.servicios.map(s=>`<tr><td>${esc(s.nombre)}</td><td>${esc(s.categoria)}</td><td><input type="number" style="max-width:100px" value="${s.precio}" data-precio="${s.id}"></td><td>${s.minutos}</td><td><button class="peligro" data-acc="borrarServicio" data-id="${s.id}">Quitar</button></td></tr>`).join('')}</table></div>
+  ${esDueno?`<div class="card"><h3>Usuarios y roles</h3><div class="fila">
+   <div><label>Nombre</label><input id="usNom"></div><div><label>PIN</label><input id="usPin" type="password" inputmode="numeric" maxlength="6"></div>
+   <div><label>Rol</label><select id="usRol">${Object.entries(ROLES).map(([k,r])=>`<option value="${k}">${r.nombre}</option>`).join('')}</select></div><div><label>% comisión</label><input id="usCom" type="number" min="0" max="100" value="0"></div>
+   <div style="flex:0"><button data-acc="nuevoUsuario">Agregar</button></div></div>
+   <table style="margin-top:.8rem"><tr><th>Nombre</th><th>Rol</th><th>% comisión</th><th></th></tr>${n.usuarios.map(u=>`<tr><td>${esc(u.nombre)}</td><td>${ROLES[u.rol].nombre}</td><td><input type="number" style="max-width:90px" value="${u.comision}" data-comision="${u.id}"></td><td>${u.id!==usuario().id?`<button class="peligro" data-acc="borrarUsuario" data-id="${u.id}">Quitar</button>`:''}</td></tr>`).join('')}</table>
+   <p class="mut" style="font-size:.85rem">Dueña/o: todo · Encargada: todo menos configuración · Empleada: agenda, cobro y sus comisiones.</p></div>
+  <div class="card"><h3>Plan y módulos</h3><p>Plan <b>${p.nombre}</b> — ${dinero(p.precio)}/mes · hasta ${p.maxModulos} módulo(s).</p>
+   <div class="grid">${Object.entries(MODULOS).map(([k,m])=>`<label style="display:flex;gap:.4rem;align-items:center;color:var(--txt)"><input type="checkbox" style="width:auto" data-modulo="${k}" ${moduloActivo(k)?'checked':''}>${m.icono} ${m.nombre}</label>`).join('')}</div>
+   <p class="mut" style="font-size:.85rem">Incluido en todos los planes: manual, configuración, usuarios y roles, reportes e importar/exportar. Cambios de plan: WhatsApp 81 2442 5417.</p></div>`:''}
+  <div class="card"><h3>Zona de cuidado</h3><button class="peligro" data-acc="borrarNegocio">Eliminar este negocio de este navegador</button></div>`;
+}
+
+/* ---------- Manual ---------- */
+function vManual(){
+  return `<div class="manual card"><h1>📘 Manual de uso</h1>
+  <h3>1. Primer día (dueña/o)</h3><ol><li>Configuración → pon el nombre, tu logo y tus colores.</li><li>Revisa el catálogo de servicios: cambia precios y agrega los tuyos.</li><li>Agrega a tus empleadas con su PIN, rol y % de comisión.</li><li>Importa tus clientas desde Excel (Importar / Exportar → Clientas) o agrégalas una por una.</li></ol>
+  <h3>2. Agendar una cita</h3><p>Agenda y clientes → elige clienta, servicio, quién atiende, fecha y hora → Agendar. Aparece en Inicio el día de la cita.</p>
+  <h3>3. Cobrar</h3><p>Desde la cita toca <b>Cobrar</b> (o entra a Cobro y corte de caja), agrega diseños o servicios extra, elige forma de pago y cobra. La cita queda como atendida.</p>
+  <h3>4. Corte de caja</h3><p>Cobro y corte de caja → elige la fecha: ves efectivo, transferencia y tarjeta por separado.</p>
+  <h3>5. Recordar a tus clientas</h3><p>Las clientas que pasan del número de días configurado salen en rojo. Toca <b>Recordar por WhatsApp</b>: se abre tu WhatsApp con el mensaje listo; tú decides si lo mandas.</p>
+  <h3>6. Inventario</h3><p>Registra esmaltes, acrílico y desechables con su mínimo. Cuando lleguen al mínimo salen marcados con <span class="chip alerta">Comprar</span>.</p>
+  <h3>7. Comisiones</h3><p>Se calculan solas con lo que cobró cada empleada en la semana o el mes.</p>
+  <h3>8. Reportes y respaldo</h3><p>Reportes por semana, mes y año. Exporta tus datos a Excel cuando quieras desde Importar / Exportar.</p>
+  <h3>Soporte</h3><p>R.E.L.E · WhatsApp 81 2442 5417 · relegpe24@gmail.com</p></div>`;
+}
+
+/* ---------- Acciones ---------- */
+const val=id=>document.getElementById(id)?.value?.trim()??'';
+function registrar(tipo,detalle){negocio().movimientos.push({id:uid(),fecha:new Date().toISOString(),usuario:usuario().nombre,tipo,detalle});}
+const ACC={
+  entrar(){const n=Datos.estado.negocios.find(x=>x.id===val('lnNeg')),u=n?.usuarios.find(x=>x.id===val('lnUsr'));if(!u||u.pin!==val('lnPin'))return aviso('PIN incorrecto');Datos.estado.sesion={negocioId:n.id,usuarioId:u.id};Datos.guardar();vista='inicio';render();},
+  crear(){const nombre=val('nnNom'),dueno=val('nnDue'),pin=val('nnPin');if(!nombre||!dueno||!/^\d{4,6}$/.test(pin))return aviso('Llena nombre, tu nombre y un PIN de 4 a 6 dígitos');const n=crearNegocio({nombre,plantilla:val('nnPla'),plan:val('nnPlan'),dueno,pin});Datos.estado.sesion={negocioId:n.id,usuarioId:n.usuarios[0].id};Datos.guardar();vista='config';render();aviso('Negocio creado. Personalízalo aquí.');},
+  demo(){cargarDemo();render();aviso('Demo cargado');},
+  salir(){Datos.estado.sesion=null;Datos.guardar();render();},
+  nuevaCliente(){const nombre=val('clNom'),tel=val('clTel').replace(/\D/g,'');if(!nombre)return aviso('Escribe el nombre');if(tel&&tel.length!==10)return aviso('El WhatsApp debe tener 10 dígitos');negocio().clientes.push({id:uid(),nombre,telefono:tel,notas:val('clNot'),alta:hoyISO()});Datos.guardar();render();aviso('Clienta agregada');},
+  nuevaCita(){const cid=val('ciCli');if(!cid)return aviso('Elige una clienta');const n=negocio(),fecha=val('ciFec'),hora=val('ciHor'),emp=val('ciEmp');
+    if(n.citas.some(c=>c.fecha===fecha&&c.hora===hora&&c.empleadaId===emp&&c.estado==='agendada'))return aviso('Esa persona ya tiene cita a esa hora');
+    n.citas.push({id:uid(),fecha,hora,clienteId:cid,servicioId:val('ciSer'),empleadaId:emp,estado:'agendada'});Datos.guardar();render();aviso('Cita agendada');},
+  cancelarCita(e){const c=porId(negocio().citas,e.dataset.id);c.estado='cancelada';registrar('cita cancelada',c.fecha+' '+c.hora);Datos.guardar();render();},
+  atendida(e){porId(negocio().citas,e.dataset.id).estado='atendida';Datos.guardar();render();},
+  cobrarCita(e){const n=negocio(),c=porId(n.citas,e.dataset.id),s=porId(n.servicios,c.servicioId);carritoCita=c;carrito=[{servicioId:s.id,nombre:s.nombre,precio:s.precio,cant:1}];vista='caja';render();},
+  agregarCarrito(){const s=porId(negocio().servicios,val('cbSer'));const ya=carrito.find(p=>p.servicioId===s.id);ya?ya.cant++:carrito.push({servicioId:s.id,nombre:s.nombre,precio:s.precio,cant:1});render();},
+  quitarCarrito(e){carrito.splice(+e.dataset.i,1);render();},
+  cobrar(){const n=negocio(),total=carrito.reduce((s,p)=>s+p.precio*p.cant,0);
+    n.ventas.push({id:uid(),fecha:hoyISO(),clienteId:val('cbCli')||null,empleadaId:val('cbEmp'),metodo:val('cbMet'),partidas:carrito.map(p=>({...p})),total});
+    if(carritoCita)carritoCita.estado='atendida';carrito=[];carritoCita=null;Datos.guardar();render();aviso('Cobrado '+dinero(total));},
+  nuevoProducto(){const nombre=val('inNom');if(!nombre)return aviso('Escribe el nombre');negocio().productos.push({id:uid(),nombre,unidad:val('inUni')||'pza',stock:+val('inSto')||0,minimo:+val('inMin')||0,costo:+val('inCos')||0});Datos.guardar();render();},
+  stock(e){const p=porId(negocio().productos,e.dataset.id),d=+e.dataset.d;if(p.stock+d<0)return;p.stock+=d;registrar('ajuste inventario',`${p.nombre} ${d>0?'+':''}${d}`);Datos.guardar();render();},
+  recordar(e){const n=negocio(),c=porId(n.clientes,e.dataset.id),d=diasDesde(ultimaVisita(n,c.id))??0;
+    const t=n.textoRecordatorio.replace('{cliente}',c.nombre.split(' ')[0]).replace('{dias}',d).replace('{negocio}',n.nombre);
+    window.open('https://wa.me/52'+c.telefono+'?text='+encodeURIComponent(t),'_blank','noopener');},
+  exportar(e){const n=negocio(),t=e.dataset.t,cols=[...document.querySelectorAll(`[data-col="${t}"]:checked`)].map(x=>x.value);if(!cols.length)return aviso('Elige al menos una columna');
+    n.exportColumnas[t]=cols;Datos.guardar();const blob=new Blob([aCSV(filasTabla(n,t),cols)],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${t}_${hoyISO()}.csv`;a.click();URL.revokeObjectURL(a.href);},
+  guardarNegocio(){const n=negocio();n.nombre=val('cfNom')||n.nombre;n.colores={pri:val('cfPri'),osc:val('cfOsc')};n.recordatorioDias=+val('cfDias')||n.recordatorioDias;n.textoRecordatorio=val('cfTxt')||n.textoRecordatorio;
+    document.querySelectorAll('[data-precio]').forEach(i=>{const s=porId(n.servicios,i.dataset.precio);if(s)s.precio=+i.value||0;});
+    document.querySelectorAll('[data-comision]').forEach(i=>{const u=porId(n.usuarios,i.dataset.comision);if(u)u.comision=Math.min(100,Math.max(0,+i.value||0));});
+    const f=document.getElementById('cfLogo')?.files?.[0];
+    const fin=()=>{registrar('configuración','datos del negocio');Datos.guardar();render();aviso('Guardado');};
+    if(f){if(f.size>400000)return aviso('Logo muy pesado (máx. 400 KB)');const r=new FileReader();r.onload=()=>{n.logo=r.result;fin();};r.readAsDataURL(f);}else fin();},
+  nuevoServicio(){const nombre=val('svNom');if(!nombre)return aviso('Escribe el servicio');negocio().servicios.push({id:uid(),nombre,categoria:val('svCat'),precio:+val('svPre')||0,minutos:+val('svMin')||30});Datos.guardar();render();},
+  borrarServicio(e){const n=negocio();if(!confirmar('¿Quitar este servicio del catálogo?'))return;n.servicios=n.servicios.filter(s=>s.id!==e.dataset.id);registrar('servicio quitado',e.dataset.id);Datos.guardar();render();},
+  nuevoUsuario(){const nombre=val('usNom'),pin=val('usPin');if(!nombre||!/^\d{4,6}$/.test(pin))return aviso('Nombre y PIN de 4 a 6 dígitos');negocio().usuarios.push({id:uid(),nombre,pin,rol:val('usRol'),comision:+val('usCom')||0});Datos.guardar();render();},
+  borrarUsuario(e){const n=negocio();if(!confirmar('¿Quitar este usuario?'))return;n.usuarios=n.usuarios.filter(u=>u.id!==e.dataset.id);registrar('usuario quitado',e.dataset.id);Datos.guardar();render();},
+  borrarNegocio(){if(!confirmar('Se borrarán todos los datos de este negocio en este navegador. ¿Continuar?'))return;const id=negocio().id;Datos.estado.negocios=Datos.estado.negocios.filter(n=>n.id!==id);Datos.estado.sesion=null;Datos.guardar();render();}
+};
+/* Confirmación en la propia página (sin ventanas del navegador) */
+let _pendiente=null;
+function confirmar(t){ if(_pendiente===t){_pendiente=null;return true;} _pendiente=t; aviso(t+' Toca otra vez para confirmar.'); setTimeout(()=>{if(_pendiente===t)_pendiente=null;},4000); return false; }
+
+document.addEventListener('click',e=>{
+  const ir=e.target.closest('[data-ir]'); if(ir){e.preventDefault();vista=ir.dataset.ir;render();return;}
+  const a=e.target.closest('[data-acc]'); if(a&&ACC[a.dataset.acc]){e.preventDefault();ACC[a.dataset.acc](a);}
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='lnNeg') llenarUsuariosLogin();
+  if(e.target.dataset.cambio==='render') render();
+  if(e.target.dataset.modulo){ const n=negocio(),max=PLANES[n.plan].maxModulos,m=e.target.dataset.modulo;
+    if(e.target.checked){ if(n.modulos.length>=max){e.target.checked=false;return aviso(`Tu plan ${PLANES[n.plan].nombre} incluye ${max} módulo(s)`);} n.modulos.push(m);} else n.modulos=n.modulos.filter(x=>x!==m);
+    registrar('módulos',n.modulos.join(','));Datos.guardar();render(); }
+  if(e.target.dataset.importar){ const t=e.target.dataset.importar,f=e.target.files[0]; if(!f)return; const r=new FileReader();
+    r.onload=()=>{const {enc,filas}=deCSV(r.result); const campos=TABLAS[t].campos; if(!enc.includes('nombre'))return aviso('El archivo necesita la columna "nombre"');
+      const n=negocio(); let k=0; filas.forEach(f=>{if(!f.nombre)return; const o={id:uid()}; campos.forEach(c=>{if(f[c]!==undefined)o[c]=['precio','minutos','stock','minimo','costo'].includes(c)?(+f[c]||0):f[c];});
+        if(t==='clientes'){o.telefono=(o.telefono||'').replace(/\D/g,'').slice(-10);o.alta=o.alta||hoyISO();o.notas=o.notas||'';}
+        if(t==='servicios'){o.categoria=o.categoria||n.categorias[0];o.minutos=o.minutos||30;o.precio=o.precio||0;}
+        if(t==='productos'){o.unidad=o.unidad||'pza';o.stock=o.stock||0;o.minimo=o.minimo||0;o.costo=o.costo||0;}
+        n[t].push(o);k++;});
+      registrar('importación',`${t}: ${k}`);Datos.guardar();render();aviso(`${k} registros importados`);};
+    r.readAsText(f,'utf-8'); }
+});
+
+Datos.cargar();
+/* Demo público: ?demo=1 entra directo al negocio de demostración */
+if(new URLSearchParams(location.search).get('demo')==='1'){
+  let d=Datos.estado.negocios.find(n=>n.demo)||cargarDemo();
+  Datos.estado.sesion={negocioId:d.id,usuarioId:d.usuarios[0].id}; Datos.guardar();
+}
+render(); llenarUsuariosLogin();
+const _r=render; render=function(){_r();llenarUsuariosLogin();};
+</script>
+</body>
+</html>
